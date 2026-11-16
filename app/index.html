@@ -59,7 +59,7 @@
     <div class="sidebar-footer">
       <p>Diseñado por <strong>Yakoba Moreno</strong></p>
       <p>Desarrollado en <strong>Claude Code</strong></p>
-      <span class="sidebar-version">v1.0.65</span>
+      <span class="sidebar-version">v1.0.66</span>
     </div>
   </aside>
 
@@ -150,9 +150,17 @@
             <input type="checkbox" id="exportFmtXlsx">
             <span><strong>Excel</strong> (.xlsx)<small class="muted"> — para trabajar con los datos o subir a Skrit</small></span>
           </label>
+          <label class="export-format-option export-format-sub hidden" id="exportDiscXlsxRow">
+            <input type="checkbox" id="exportDiscXlsx">
+            <span>Incluir la columna «% Dto. s/ PVP» en el Excel</span>
+          </label>
           <label class="export-format-option">
             <input type="checkbox" id="exportFmtPdf">
             <span><strong>PDF</strong><small class="muted"> — para imprimir o enviar. <span id="exportPdfNote"></span></small></span>
+          </label>
+          <label class="export-format-option export-format-sub hidden" id="exportDiscPdfRow">
+            <input type="checkbox" id="exportDiscPdf">
+            <span>Incluir la columna «% Dto. s/ PVP» en el PDF</span>
           </label>
         </fieldset>
         <p id="exportDialogHint" class="hint"></p>

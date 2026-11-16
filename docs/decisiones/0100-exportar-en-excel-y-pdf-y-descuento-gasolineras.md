@@ -28,3 +28,10 @@ que **cualquier exportación pueda salir en los dos formatos**.
   `pvp` con sus márgenes y PVP manuales) y el neto de venta: `100 × (1 − neto / PVP)`, con 2
   decimales. Permite dar de alta en Skrit una línea de descuento al cliente en lugar de los netos
   producto a producto. Solo en Netos Gasolineras (`DISCOUNT_VS_PVP_LEVELS`).
+
+### Actualización (v1.0.66)
+
+La columna «% Dto. s/ PVP» es opcional por formato: el diálogo muestra una casilla bajo Excel y otra bajo
+PDF (por defecto sí en Excel — para dar de alta el descuento en Skrit — y no en el PDF, que se imprime y
+se lleva en la mano). En pantalla se ve siempre. Mecanismo genérico: las columnas de la tabla con
+`optional` se pueden quitar por formato (`withoutOptional`).

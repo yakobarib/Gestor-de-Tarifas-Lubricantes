@@ -754,3 +754,5 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 .export-format-option { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0; cursor: pointer; }
 .export-format-option input { margin-top: 0.25rem; }
 .export-format-option small { display: block; }
+.export-format-sub { padding: 0.1rem 0 0.35rem 1.7rem; font-size: 0.85rem; }
+.export-format-sub input:disabled + span { opacity: 0.5; }

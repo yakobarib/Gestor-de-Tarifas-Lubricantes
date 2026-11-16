@@ -894,14 +894,28 @@ const ScreenExport = (() => {
    *  resto en Excel; después se recuerda lo último que eligió cada persona para cada tipo. */
   function defaultFormatsFor(option) {
     const saved = Storage.get('export_formats', {})[option];
-    if (saved && (saved.xlsx || saved.pdf)) return { xlsx: !!saved.xlsx, pdf: !!saved.pdf };
-    return option.startsWith('print:') ? { xlsx: false, pdf: true } : { xlsx: true, pdf: false };
+    // "% Dto. s/ PVP": en Excel sí por defecto (para dar de alta el descuento en Skrit), en el PDF
+    // no (es el que se imprime y se lleva en la mano) — se puede cambiar y se recuerda.
+    const disc = saved ? { discXlsx: saved.discXlsx !== false, discPdf: !!saved.discPdf } : { discXlsx: true, discPdf: false };
+    if (saved && (saved.xlsx || saved.pdf)) return Object.assign({ xlsx: !!saved.xlsx, pdf: !!saved.pdf }, disc);
+    return Object.assign(option.startsWith('print:') ? { xlsx: false, pdf: true } : { xlsx: true, pdf: false }, disc);
   }
 
   function rememberFormats(option, formats) {
     const all = Storage.get('export_formats', {});
-    all[option] = { xlsx: !!formats.xlsx, pdf: !!formats.pdf };
+    all[option] = { xlsx: !!formats.xlsx, pdf: !!formats.pdf, discXlsx: !!formats.discXlsx, discPdf: !!formats.discPdf };
     Storage.set('export_formats', all);
+  }
+
+  /** Copia de la tabla sin las columnas opcionales (`optional`) que no se quieren en ese formato. */
+  function withoutOptional(table, keep) {
+    const drop = table.columns.map(c => !!c.optional && !keep);
+    if (!drop.some(Boolean)) return table;
+    return {
+      sheetName: table.sheetName,
+      columns: table.columns.filter((c, i) => !drop[i]),
+      rows: table.rows.map(row => row.filter((v, i) => !drop[i]))
+    };
   }
 
   let pendingExport = null;
@@ -909,6 +923,9 @@ const ScreenExport = (() => {
   function updateExportDialogState() {
     const xlsx = $('exportFmtXlsx').checked, pdf = $('exportFmtPdf').checked;
     $('btnExportConfirm').disabled = !xlsx && !pdf;
+    // Las casillas del % de descuento solo valen si su formato está marcado.
+    $('exportDiscXlsx').disabled = !xlsx;
+    $('exportDiscPdf').disabled = !pdf;
     $('exportDialogHint').textContent = (xlsx && pdf)
       ? 'Se descargarán dos ficheros. Si el navegador pregunta, permite las descargas múltiples.'
       : (!xlsx && !pdf ? 'Marca al menos un formato.' : '');
@@ -926,6 +943,11 @@ const ScreenExport = (() => {
     const f = defaultFormatsFor(currentOption);
     $('exportFmtXlsx').checked = f.xlsx;
     $('exportFmtPdf').checked = f.pdf;
+    const hasOptional = p.table.columns.some(c => c.optional === 'discount');
+    $('exportDiscXlsxRow').classList.toggle('hidden', !hasOptional);
+    $('exportDiscPdfRow').classList.toggle('hidden', !hasOptional);
+    $('exportDiscXlsx').checked = f.discXlsx;
+    $('exportDiscPdf').checked = f.discPdf;
     updateExportDialogState();
     $('modalExport').classList.remove('hidden');
     $('btnExportConfirm').focus();
@@ -939,15 +961,18 @@ const ScreenExport = (() => {
   async function confirmExportDialog() {
     const p = pendingExport;
     if (!p || exporting) return;
-    const formats = { xlsx: $('exportFmtXlsx').checked, pdf: $('exportFmtPdf').checked };
+    const formats = {
+      xlsx: $('exportFmtXlsx').checked, pdf: $('exportFmtPdf').checked,
+      discXlsx: $('exportDiscXlsx').checked, discPdf: $('exportDiscPdf').checked
+    };
     if (!formats.xlsx && !formats.pdf) return;
     exporting = true;
     $('btnExportConfirm').disabled = true;
     try {
       rememberFormats(currentOption, formats);
       const names = [];
-      if (formats.xlsx) names.push(await ExcelWriter.exportTableExcel(p.table, p.brand.abbr, p.typeLabel, p.tariffDate));
-      if (formats.pdf) names.push(PdfWriter.exportTablePdf(p.table, p.brand, p.gamaLabel, p.tariffDate, p.typeLabel, p.title));
+      if (formats.xlsx) names.push(await ExcelWriter.exportTableExcel(withoutOptional(p.table, formats.discXlsx), p.brand.abbr, p.typeLabel, p.tariffDate));
+      if (formats.pdf) names.push(PdfWriter.exportTablePdf(withoutOptional(p.table, formats.discPdf), p.brand, p.gamaLabel, p.tariffDate, p.typeLabel, p.title));
       closeExportDialog();
       $('exportStatus').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Exportado: ${names.map(n => `<strong>${escapeHtml(n)}</strong>`).join(' y ')} (${p.table.rows.length} filas).</small>`;
     } catch (err) {

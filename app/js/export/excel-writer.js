@@ -168,7 +168,8 @@ const ExcelWriter = (() => {
      formatos llevan siempre las mismas columnas y cifras (WYSIWYG con la pantalla).
      `fmt`: 'eur' (importe), 'pct' (porcentaje con 2 decimales), 'liters' (litros del envase);
      sin `fmt` es texto. `pdfHeader` es opcional: cabecera de la versión PDF si difiere de la
-     del Excel (que va en mayúsculas).
+     del Excel (que va en mayúsculas). `optional` marca una columna que cada formato puede
+     incluir o no (ver `withoutOptional` en screen-export.js).
      ------------------------------------------------------------------------------------ */
 
   /** Tabla "Export unificado" (PVP Datos): una fila del maestro por línea, con MARCA + REFERENCIA
@@ -272,7 +273,7 @@ const ExcelWriter = (() => {
       { header: 'LITROS', pdfHeader: 'Litros', width: 8, fmt: 'liters' },
       { header: valueHeader.toUpperCase(), pdfHeader: valueHeader, width: 18, fmt: 'eur' }
     );
-    if (o.discount) cols.push({ header: '% DTO. S/ PVP', pdfHeader: '% Dto. s/ PVP', width: 14, fmt: 'pct' });
+    if (o.discount) cols.push({ header: '% DTO. S/ PVP', pdfHeader: '% Dto. s/ PVP', width: 14, fmt: 'pct', optional: 'discount' });
     const body = rows.map(r => {
       const cells = [Parser.upperRef(r.ref), Parser.upperOut(r.description || ''), r.liters != null ? r.liters : null, r._printPvp];
       if (o.includeBrand) cells.unshift(brandAbbr);

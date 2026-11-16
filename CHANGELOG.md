@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.66] — 2026-11-16
+
+### Cambiado
+- Netos Gasolineras: en el cuadro de exportación se elige, formato a formato, si se incluye la columna
+  "% Dto. s/ PVP" (por defecto sí en Excel y no en PDF). Se recuerda la elección.
+
 ## [v1.0.65] — 2026-11-16
 
 ### Añadido
