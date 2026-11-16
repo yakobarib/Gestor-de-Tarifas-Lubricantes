@@ -747,3 +747,10 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 .hidden { display: none !important; }
 .muted { color: var(--pico-muted-color); }
 .footnote { font-size: 0.76rem; color: var(--pico-muted-color); margin-top: 0.5rem; }
+
+/* Diálogo de exportación (ADR 0100) */
+.export-formats { border: 1px solid var(--pico-muted-border-color, #8884); border-radius: var(--radius-sm); padding: 0.4rem 0.8rem 0.6rem; margin: 0.6rem 0; }
+.export-formats legend { padding: 0 0.3rem; font-size: 0.85rem; }
+.export-format-option { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0; cursor: pointer; }
+.export-format-option input { margin-top: 0.25rem; }
+.export-format-option small { display: block; }

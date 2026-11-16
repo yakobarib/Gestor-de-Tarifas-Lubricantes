@@ -2,6 +2,15 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.65] — 2026-11-16
+
+### Añadido
+- Exportación: cuadro de diálogo para elegir Excel y/o PDF en cualquier tipo de exportación. Ver ADR 0100.
+- Netos Gasolineras: nueva columna "% Dto. s/ PVP" (descuento equivalente frente al PVP de Skrit).
+
+### Cambiado
+- "PVP Gasolineras" se llama ahora "Netos Gasolineras" en pantalla, Excel, PDF y nombre de fichero.
+
 ## [v1.0.64] — 2026-11-09
 
 ### Corregido

@@ -59,7 +59,7 @@
     <div class="sidebar-footer">
       <p>Diseñado por <strong>Yakoba Moreno</strong></p>
       <p>Desarrollado en <strong>Claude Code</strong></p>
-      <span class="sidebar-version">v1.0.64</span>
+      <span class="sidebar-version">v1.0.65</span>
     </div>
   </aside>
 
@@ -135,6 +135,30 @@
         </div>
         <div class="actions">
           <button class="primary-btn" id="btnAuthorOk" type="button">Continuar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Diálogo de exportación: formato Excel y/o PDF (screen-export.js, ADR 0100) -->
+    <div id="modalExport" class="modal-backdrop hidden">
+      <div class="modal" style="max-width:480px">
+        <h3>Exportar</h3>
+        <p id="exportDialogSummary" class="hint"></p>
+        <fieldset class="export-formats">
+          <legend>Formato</legend>
+          <label class="export-format-option">
+            <input type="checkbox" id="exportFmtXlsx">
+            <span><strong>Excel</strong> (.xlsx)<small class="muted"> — para trabajar con los datos o subir a Skrit</small></span>
+          </label>
+          <label class="export-format-option">
+            <input type="checkbox" id="exportFmtPdf">
+            <span><strong>PDF</strong><small class="muted"> — para imprimir o enviar. <span id="exportPdfNote"></span></small></span>
+          </label>
+        </fieldset>
+        <p id="exportDialogHint" class="hint"></p>
+        <div class="actions">
+          <button class="secondary-btn" id="btnExportCancel" type="button">Cancelar</button>
+          <button class="primary-btn" id="btnExportConfirm" type="button">Exportar</button>
         </div>
       </div>
     </div>

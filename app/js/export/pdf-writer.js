@@ -1,10 +1,8 @@
 /* ============================================================================
    MÓDULO: pdfWriter  (listado de precios "bonito para imprimir", ver ADR 0031)
    ============================================================================
-   A diferencia de los Excel de exportSkritV2/exportSkritLean (documentos de
-   trabajo/auditoría, con coste y margen), este PDF es para entregar a un
-   cliente o comercial: solo Referencia/Producto/Litros/PVP, sin ningún coste
-   interno. Usa jsPDF + jspdf-autotable (CDN, ver index.html).
+   Desde ADR 0100 cualquier exportación (no solo las "de imprimir") puede salir también en
+   PDF: `exportTablePdf` maqueta la misma tabla neutra que el Excel. Usa jsPDF + jspdf-autotable (CDN, ver index.html).
    ============================================================================ */
 const PdfWriter = (() => {
   // Color de cabecera específico de este PDF (ver ADR 0033) — independiente de
@@ -29,56 +27,46 @@ const PdfWriter = (() => {
     return v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   }
 
-  /** `rows` ya vienen filtradas por pantalla y con `_printPvp` calculado (WYSIWYG, ver
-   *  ADR 0023) — aquí solo se maqueta. `gamaLabel` es null/'' para "Todas las gamas".
-   *  `opts.title`/`opts.columns` permiten reusar el mismo maquetado para "PVP (Bonus)"
-   *  (ver ADR 0039) sin duplicar la función — por defecto, el de "PVP (Imprimir)". */
-  function exportPriceListPdf(rows, brand, gamaLabel, tariffDate, typeLabel, opts) {
-    const cfg = opts || {};
-    const title = cfg.title || 'Tarifa de venta';
-    const columns = cfg.columns || ['Referencia', 'Producto', 'Litros', 'PVP'];
+  /** Texto de una celda en el PDF según el formato de su columna (ver `ExcelWriter.table*`). */
+  function pdfCell(value, fmt) {
+    if (fmt === 'eur') return formatEurPdf(value);
+    if (fmt === 'pct') return (value == null || !isFinite(value)) ? '—' : value.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
+    if (fmt === 'liters') return value != null ? Parser.formatLabel(value) : '—';
+    return value == null ? '' : String(value);
+  }
+
+  /** PDF de cualquier tabla neutra (ver ExcelWriter.table*, ADR 0100): mismas columnas y cifras
+   *  que el Excel. A4 vertical con hasta 6 columnas; con más (PVP Skrit, PVP Datos) apaisado.
+   *  `title` es el título del documento ("Tarifa de venta", "Tarifa Netos Gasolineras"…);
+   *  `gamaLabel` es null/'' para "Todas las gamas". Importes y porcentajes a la derecha. */
+  function exportTablePdf(table, brand, gamaLabel, tariffDate, typeLabel, title) {
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const landscape = table.columns.length > 6;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: landscape ? 'landscape' : 'portrait' });
     const accent = hexToRgb(HEADER_COLOR_BY_BRAND[brand.id] || brand.color);
     const dateStr = tariffDate || todayLocalISO();
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(16);
     doc.setTextColor(30, 30, 30);
-    doc.text(`${title} — ${brand.label}`, 14, 18);
+    doc.text(`${title || 'Tarifa'} — ${brand.label}`, 14, 18);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(110, 110, 110);
     doc.text(`${gamaLabel ? gamaLabel + ' · ' : ''}Vigente a ${dateStr} · Recambios Ibiza`, 14, 24);
 
-    // Mayúsculas y ref sin espacios (ver ADR 0034) — homogeneiza entre marcas que
-    // entran con distinta capitalización/espaciado. `includeBrand` (ver ADR 0073, PDF de
-    // Netos Bonus/Netos Gasolineras) antepone la marca — a diferencia de PVP (Imprimir),
-    // que no la lleva porque en pantalla solo hay una marca elegida a la vez.
-    const body = rows.map(r => {
-      const cells = [
-        Parser.upperRef(r.ref),
-        Parser.upperOut(r.description || ''),
-        r.liters != null ? Parser.formatLabel(r.liters) : '—',
-        formatEurPdf(r._printPvp)
-      ];
-      if (cfg.includeBrand) cells.unshift(brand.abbr);
-      return cells;
+    const columnStyles = {};
+    table.columns.forEach((c, i) => {
+      if (c.fmt === 'eur' || c.fmt === 'pct' || c.fmt === 'liters') columnStyles[i] = { halign: 'right', cellWidth: 'wrap' };   // sin partir "1.234,56 €" en dos líneas
     });
-
-    const numCol = cfg.includeBrand ? 1 : 0;
     doc.autoTable({
       startY: 30,
-      head: [columns],
-      body,
-      styles: { fontSize: 9, cellPadding: 2.2 },
+      head: [table.columns.map(c => c.pdfHeader || c.header)],
+      body: table.rows.map(row => row.map((v, i) => pdfCell(v, table.columns[i].fmt))),
+      styles: { fontSize: landscape ? 8 : 9, cellPadding: 2.2 },
       headStyles: { fillColor: accent, textColor: 255, fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [246, 247, 249] },
-      columnStyles: {
-        [numCol]: { cellWidth: 32 },
-        [numCol + 2]: { cellWidth: 22, halign: 'right' },
-        [numCol + 3]: { cellWidth: 26, halign: 'right' }
-      },
+      columnStyles,
       margin: { top: 30 }
     });
 
@@ -352,5 +340,5 @@ const PdfWriter = (() => {
     return filename;
   }
 
-  return { exportPriceListPdf, exportPolicyPdf, exportAllPoliciesPdf };
+  return { exportTablePdf, exportPolicyPdf, exportAllPoliciesPdf };
 })();

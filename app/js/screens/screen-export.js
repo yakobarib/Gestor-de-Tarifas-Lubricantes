@@ -55,13 +55,21 @@ const ScreenExport = (() => {
     'skrit:pvp': 'PVP SKRIT',
     'print:pvp': 'PVP Comerciales',
     'print:netos_bonus': 'PVP Bonus',
-    'print:netos_gasolineras': 'PVP Gasolineras',
+    'print:netos_gasolineras': 'Netos Gasolineras',
     'list:neto_factura': 'Neto Factura',
     'list:neto_neto': 'Neto Neto',
     'list:triple_neto': 'Neto Triple',
     'list:regalo_1x1': 'Valor Regalo 1+1',
     'list:reserva_bidones': 'Valor Reserva Bidones y Cubas'
   };
+
+  /** Cabecera de la columna de importe de las exportaciones de niveles secundarios. Netos
+   *  Gasolineras es un precio neto de venta (no admite descuentos), no un PVP — ADR 0100. */
+  const PRINT_VALUE_HEADER = { netos_bonus: 'PVP Bonus', netos_gasolineras: 'Netos Gasolineras' };
+  /** Niveles que añaden la columna "% Dto. s/ PVP": el descuento equivalente entre el PVP grabado
+   *  en Skrit y este neto, para poder dar de alta una línea de descuento a un cliente en vez de
+   *  los netos producto a producto — ADR 0100. */
+  const DISCOUNT_VS_PVP_LEVELS = new Set(['netos_gasolineras']);
 
   /** Formato mínimo de "bidones y cubas" para el Valor Reserva (ADR 0098): 200 L o 180 kg. Los
    *  litros de las grasas ya vienen en kg (1 kg ≈ 1 L en toda la app), así que un solo umbral
@@ -655,9 +663,10 @@ const ScreenExport = (() => {
       // (Imprimir), que no lleva Marca (siempre una sola marca en pantalla a la vez, no
       // hace falta repetirla) ni obliga a "Salida impresa".
       const isSecondary = key !== 'pvp';
-      const suffix = key === 'netos_bonus' ? 'Bonus' : 'Gasolineras';
+      const valueHeader = isSecondary ? PRINT_VALUE_HEADER[key] : 'PVP';
+      const withDiscount = DISCOUNT_VS_PVP_LEVELS.has(key);
       thead.innerHTML = isSecondary
-        ? `<tr><th>Marca</th><th>Referencia</th><th class="prod">Producto</th><th class="num liters">Litros</th><th class="num">PVP ${suffix}</th></tr>`
+        ? `<tr><th>Marca</th><th>Referencia</th><th class="prod">Producto</th><th class="num liters">Litros</th><th class="num">${escapeHtml(valueHeader)}</th>${withDiscount ? '<th class="num">% Dto. s/ PVP</th>' : ''}</tr>`
         : `<tr><th>Referencia</th><th class="prod">Producto</th><th class="num liters">Litros</th><th class="num">PVP</th></tr>`;
       const byGama = currentGama === '__all__' ? loadLevelsByGama(currentBrandId, brand.gamas) : null;
       const levelCache = {};
@@ -676,10 +685,12 @@ const ScreenExport = (() => {
       updateCountBox(visible.length, rows.length);
       const tally = newErrorTally();
       const frag = document.createDocumentFragment();
+      const pvpResolver = withDiscount ? pvpResolverFor(brand) : null;
       for (const r of visible.slice(0, 500)) {
         const level = levelFor(r.gama);
         const c = level ? Pricing.compute(r, level) : { pvp: null };
-        r._printPvp = c.pvp; // se reutiliza tal cual al generar el PDF (WYSIWYG)
+        r._printPvp = c.pvp; // se reutiliza tal cual al exportar (WYSIWYG)
+        const disc = withDiscount ? discountVsPvp(r, c.pvp, pvpResolver) : null;
         trackRowErrors(tally, r, c.pvp == null);
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -688,6 +699,7 @@ const ScreenExport = (() => {
           <td class="prod" title="${escapeHtml(r.description)}">${escapeHtml(truncate(exportDescription(r), 60))}</td>
           <td class="num liters">${r.liters ?? '—'}</td>
           <td class="num"><strong>${formatEur(c.pvp)}</strong></td>
+          ${withDiscount ? `<td class="num">${disc == null ? '—' : disc.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %'}</td>` : ''}
         `;
         if (c.pvp == null) tr.className = 'warn';
         frag.appendChild(tr);
@@ -760,69 +772,65 @@ const ScreenExport = (() => {
     renderErrorsBox(tally);
   }
 
-  /** Envoltorio de `doExportInner`: bloquea el botón mientras se genera el fichero (un doble
-   *  clic descargaba el Excel dos veces) y muestra el error si el generador falla en vez de
-   *  dejar el estado anterior en pantalla sin ningún aviso (ADR 0091). */
-  let exporting = false;
-  async function doExport() {
-    if (exporting) return;
-    exporting = true;
-    const btn = $('btnDoExport');
-    btn.disabled = true;
-    try {
-      await doExportInner();
-    } catch (err) {
-      console.error('doExport error', err);
-      $('exportStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ No se pudo exportar: ${escapeHtml((err && err.message) || String(err))}</small>`;
-    } finally {
-      exporting = false;
-      btn.disabled = false;
-    }
+  /** Resolutor "gama → nivel PVP" para el % de descuento de Netos Gasolineras (ver ADR 0100):
+   *  en "Todas" cada gama puede tener un PVP con márgenes distintos. */
+  function pvpResolverFor(brand) {
+    const byGama = currentGama === '__all__' ? loadLevelsByGama(currentBrandId, brand.gamas) : null;
+    const single = byGama ? null : (loadLevels(currentBrandId, currentGama).find(l => l.id === 'pvp') || null);
+    return (gama) => byGama ? ((byGama[gama] || []).find(l => l.id === 'pvp') || null) : single;
   }
 
-  async function doExportInner() {
+  /** Descuento equivalente, en %, entre el PVP que ya está grabado en Skrit (nivel "pvp", con sus
+   *  márgenes y PVP manuales) y el neto de venta de esta fila: 100 × (1 − neto / PVP). Se deja con
+   *  2 decimales. null si no hay PVP o neto calculables. */
+  function discountVsPvp(row, netoValue, pvpLevelResolver) {
+    if (typeof netoValue !== 'number' || !isFinite(netoValue)) return null;
+    const level = pvpLevelResolver(row.gama);
+    if (!level) return null;
+    const pvp = Pricing.compute(row, level).pvp;
+    if (!(typeof pvp === 'number' && pvp > 0)) return null;
+    return Math.round((1 - netoValue / pvp) * 10000) / 100;
+  }
+
+  /** Prepara lo que se va a exportar — la tabla neutra (ver ExcelWriter.table*) y los datos para
+   *  el cuadro de diálogo —, o `null` si no hay nada que exportar (ya avisado con un alert). Se
+   *  exporta lo mismo que se ve filtrado en pantalla (búsqueda/formato/estado/checklist de
+   *  formatos, ver ADR 0082 y 0031), no el maestro completo. */
+  async function prepareExport() {
     const brand = findBrand(currentBrandId);
-    if (!brand) { alert('Elige una marca antes de exportar.'); return; }
-    if (!currentOption) { alert('Elige un tipo de exportación.'); return; }
-    if (!rows.length) { alert('No hay tarifa importada para esta marca/gama en el maestro.'); return; }
+    if (!brand) { alert('Elige una marca antes de exportar.'); return null; }
+    if (!currentOption) { alert('Elige un tipo de exportación.'); return null; }
+    if (!rows.length) { alert('No hay tarifa importada para esta marca/gama en el maestro.'); return null; }
     const tariffDate = $('exportTariffDate').value || todayLocalISO();
     const [kind, key] = currentOption.split(':');
-    // Se exporta lo mismo que se ve filtrado en pantalla (búsqueda/formato/estado/
-    // checklist de formatos, ver ADR 0082) — no el maestro completo de esa marca/gama.
-    // Ver ADR 0031.
     const filtered = visibleRows();
-    if (!filtered.length) { alert('No hay filas visibles con los filtros actuales.'); return; }
+    if (!filtered.length) { alert('No hay filas visibles con los filtros actuales.'); return null; }
+    const typeLabel = EXPORT_FILE_TYPE_LABELS[currentOption];
+    const gamaLabel = currentGama === '__all__' ? '' : (GAMA_LABELS[currentGama] || currentGama);
+    const prepared = { brand, tariffDate, typeLabel, gamaLabel, title: `Tarifa ${typeLabel}`, visibleCount: filtered.length, table: null };
+    const empty = (msg) => { alert(msg); return null; };
 
     if (kind === 'list' && key === 'regalo_1x1') {
-      const withValue = filtered.filter(r => typeof r._regaloValue === 'number' && isFinite(r._regaloValue));
-      if (!withValue.length) { alert('Ninguna referencia visible tiene el modo "1+2" activado en PVP y con coste auditado.'); return; }
-      const fname = await ExcelWriter.exportPriceList(filtered, brand.abbr, '_regaloValue', 'Valor Regalo 1+1', tariffDate, EXPORT_FILE_TYPE_LABELS[currentOption]);
-      $('exportStatus').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Exportado: <strong>${escapeHtml(fname)}</strong> (${withValue.length} filas).</small>`;
-      return;
+      prepared.table = ExcelWriter.tablePriceList(filtered, brand.abbr, '_regaloValue', 'Valor Regalo 1+1');
+      return prepared.table.rows.length ? prepared : empty('Ninguna referencia visible tiene el modo "1+2" activado en PVP y con coste auditado.');
     }
 
     if (kind === 'list' && key === 'reserva_bidones') {
       const big = filtered.filter(isBigContainerRow);
       big.forEach(r => { r._reservaValue = reservaValueFor(r); });
-      const withValue = big.filter(r => r._reservaValue != null);
-      if (!withValue.length) { alert('Ninguna referencia visible de 200 L / 180 kg o más tiene a la vez tarifa y coste neto (triple-neto o neto-neto).'); return; }
-      const fname = await ExcelWriter.exportPriceList(big, brand.abbr, '_reservaValue', 'Valor Reserva Bidones y Cubas', tariffDate, EXPORT_FILE_TYPE_LABELS[currentOption]);
-      $('exportStatus').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Exportado: <strong>${escapeHtml(fname)}</strong> (${withValue.length} filas).</small>`;
-      return;
+      prepared.table = ExcelWriter.tablePriceList(big, brand.abbr, '_reservaValue', 'Valor Reserva Bidones y Cubas');
+      return prepared.table.rows.length ? prepared : empty('Ninguna referencia visible de 200 L / 180 kg o más tiene a la vez tarifa y coste neto (triple-neto o neto-neto).');
     }
 
     if (kind === 'list') {
       const spec = PRICE_LIST_TYPES[key];
-      const withCost = filtered.filter(r => typeof r[spec.costField] === 'number' && isFinite(r[spec.costField]));
-      if (!withCost.length) { alert(`Ninguna referencia visible tiene "${spec.label}" auditado todavía.`); return; }
-      const fname = await ExcelWriter.exportPriceList(filtered, brand.abbr, spec.costField, spec.label, tariffDate, EXPORT_FILE_TYPE_LABELS[currentOption], spec.columnHeader);
-      $('exportStatus').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Exportado: <strong>${escapeHtml(fname)}</strong> (${withCost.length} filas).</small>`;
-      return;
+      prepared.table = ExcelWriter.tablePriceList(filtered, brand.abbr, spec.costField, spec.label, spec.columnHeader);
+      return prepared.table.rows.length ? prepared : empty(`Ninguna referencia visible tiene "${spec.label}" auditado todavía.`);
     }
 
-    // 'skrit' y 'print' usan el nivel de `key` ("pvp" para Skrit/Imprimir, "netos_bonus"
-    // para "PVP (Bonus)", ver ADR 0039) — en "Todas" se resuelve fila a fila según la
-    // gama real de cada fila, igual que 'level'.
+    // 'skrit' y 'print' usan el nivel de `key` ("pvp" para Skrit/Imprimir, "netos_bonus" /
+    // "netos_gasolineras" para los niveles secundarios) — en "Todas" se resuelve fila a fila
+    // según la gama real de cada fila, igual que 'level'.
     if (kind === 'skrit' || kind === 'print') {
       const byGama = currentGama === '__all__' ? loadLevelsByGama(currentBrandId, brand.gamas) : null;
       const levelForGama = (gama) => byGama ? (byGama[gama] || []).find(l => l.id === key) : loadLevels(currentBrandId, currentGama).find(l => l.id === key);
@@ -830,15 +838,13 @@ const ScreenExport = (() => {
       if (kind === 'skrit') {
         const bigContainerByGama = currentGama === '__all__' ? bigContainerFormatsByGama(currentBrandId, brand.gamas) : null;
         const bigContainerResolver = currentGama === '__all__' ? (row) => bigContainerByGama[row.gama] : bigContainerFormatsFor(currentBrandId, currentGama);
-        const fname = await ExcelWriter.exportSkritLean(filtered, brand.abbr, resolver, tariffDate, EXPORT_FILE_TYPE_LABELS[currentOption], bigContainerResolver);
-        $('exportStatus').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Exportado: <strong>${escapeHtml(fname)}</strong> (${filtered.length} filas).</small>`;
-        return;
+        prepared.table = ExcelWriter.tableSkritLean(filtered, brand.abbr, resolver, bigContainerResolver);
+        return prepared.table.rows.length ? prepared : empty('Ninguna referencia visible tiene PVP calculado.');
       }
-      // 'print': solo las filas con PVP calculado (mismo criterio que la previsualización).
-      // Se recalcula `_printPvp` aquí en vez de fiarse del último render de la tabla, por
-      // si los filtros cambiaron sin repintar. Netos Bonus/Netos Gasolineras además solo
-      // incluyen los formatos marcados "Salida impresa" — mismo criterio que su Excel
-      // (ADR 0026 v2), y comparten el mismo formato de columnas entre sí (ADR 0073).
+      // 'print': solo las filas con precio calculado (mismo criterio que la previsualización).
+      // Se recalcula `_printPvp` aquí en vez de fiarse del último render de la tabla, por si los
+      // filtros cambiaron sin repintar. Netos Bonus/Netos Gasolineras además solo incluyen los
+      // formatos marcados "Salida impresa" (ADR 0026 v2) y comparten formato de columnas (ADR 0073).
       const resolveLevel = typeof resolver === 'function' ? resolver : () => resolver;
       const isSecondary = key !== 'pvp';
       const secondaryLabel = key === 'netos_bonus' ? 'Netos Bonus' : 'Netos Gasolineras';
@@ -854,40 +860,116 @@ const ScreenExport = (() => {
           return lvl && lvl.printFormats && lvl.printFormats[r.formatKey];
         });
       }
-      if (!printable.length) { alert(isSecondary ? `Ningún formato visible está marcado con "Salida impresa" en ${secondaryLabel}.` : 'Ninguna referencia visible tiene PVP calculado.'); return; }
-      const gamaLabel = currentGama === '__all__' ? '' : (GAMA_LABELS[currentGama] || currentGama);
-      const pdfOpts = isSecondary
-        ? { title: `Tarifa ${secondaryLabel}`, columns: ['Marca', 'Referencia', 'Producto', 'Litros', `PVP ${secondaryLabel === 'Netos Bonus' ? 'Bonus' : 'Gasolineras'}`], includeBrand: true }
-        : undefined;
-      const fname = PdfWriter.exportPriceListPdf(printable, brand, gamaLabel, tariffDate, EXPORT_FILE_TYPE_LABELS[currentOption], pdfOpts);
-      $('exportStatus').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Exportado: <strong>${escapeHtml(fname)}</strong> (${printable.length} filas).</small>`;
-      return;
+      if (!printable.length) return empty(isSecondary ? `Ningún formato visible está marcado con "Salida impresa" en ${secondaryLabel}.` : 'Ninguna referencia visible tiene PVP calculado.');
+      const withDiscount = DISCOUNT_VS_PVP_LEVELS.has(key);
+      if (withDiscount) {
+        const pvpResolver = pvpResolverFor(brand);
+        for (const r of printable) r._printDiscount = discountVsPvp(r, r._printPvp, pvpResolver);
+      }
+      prepared.table = ExcelWriter.tablePrint(printable, brand.abbr, {
+        includeBrand: isSecondary, valueHeader: isSecondary ? PRINT_VALUE_HEADER[key] : 'PVP', discount: withDiscount
+      });
+      prepared.title = isSecondary ? `Tarifa ${secondaryLabel}` : 'Tarifa de venta';
+      return prepared;
     }
 
-    // kind === 'level' — solo llega aquí "pvp" (ver ADR 0073: Netos Bonus/Netos
-    // Gasolineras ahora exportan siempre en PDF, kind 'print', más arriba). En "Todas"
-    // cada gama puede tener ese nivel con un margen distinto, así que se resuelve fila a
-    // fila según la gama real de cada fila.
+    // kind === 'level' — solo llega aquí "pvp" (PVP Datos). En "Todas" cada gama puede tener ese
+    // nivel con un margen distinto, así que se resuelve fila a fila según la gama real.
     const byGama = currentGama === '__all__' ? loadLevelsByGama(currentBrandId, brand.gamas) : null;
     const levelForGama = (gama) => byGama ? (byGama[gama] || []).find(l => l.id === key) : loadLevels(currentBrandId, currentGama).find(l => l.id === key);
-    const exportRows = filtered;
     if (currentGama === '__all__') {
-      const anyLevel = brand.gamas.map(g => levelForGama(g)).find(Boolean);
-      // exportSkritV2 llama al resolver con la FILA, no con la gama — a diferencia de
-      // levelForGama (que usamos arriba directamente con un string de gama para filtrar
-      // por printFormats).
-      const resolver = (row) => levelForGama(row.gama);
       const bigContainerByGama = bigContainerFormatsByGama(currentBrandId, brand.gamas);
-      const bigContainerResolver = (row) => bigContainerByGama[row.gama];
-      const fname = await ExcelWriter.exportSkritV2(exportRows, brand.abbr, resolver, tariffDate, EXPORT_FILE_TYPE_LABELS[currentOption], bigContainerResolver);
-      $('exportStatus').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Exportado: <strong>${escapeHtml(fname)}</strong> (${exportRows.length} filas, nivel "${escapeHtml(anyLevel ? anyLevel.label : key)}", todas las gamas).</small>`;
-      return;
+      prepared.table = ExcelWriter.tableSkritV2(filtered, brand.abbr, (row) => levelForGama(row.gama), (row) => bigContainerByGama[row.gama]);
+    } else {
+      const level = levelForGama(currentGama);
+      if (!level) return empty('Ese nivel ya no existe para esta marca/gama.');
+      prepared.table = ExcelWriter.tableSkritV2(filtered, brand.abbr, level, bigContainerFormatsFor(currentBrandId, currentGama));
     }
-    const level = levelForGama(currentGama);
-    if (!level) { alert('Ese nivel ya no existe para esta marca/gama.'); return; }
-    const bigContainerResolver = bigContainerFormatsFor(currentBrandId, currentGama);
-    const fname = await ExcelWriter.exportSkritV2(exportRows, brand.abbr, level, tariffDate, EXPORT_FILE_TYPE_LABELS[currentOption], bigContainerResolver);
-    $('exportStatus').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Exportado: <strong>${escapeHtml(fname)}</strong> (${exportRows.length} filas, nivel "${escapeHtml(level.label)}").</small>`;
+    return prepared.table.rows.length ? prepared : empty('Ninguna referencia visible tiene PVP calculado.');
+  }
+
+  /* ----- cuadro de diálogo de exportación (ADR 0100) ----- */
+
+  /** Formatos que se ofrecen por defecto según el tipo: las "de imprimir" nacieron en PDF, el
+   *  resto en Excel; después se recuerda lo último que eligió cada persona para cada tipo. */
+  function defaultFormatsFor(option) {
+    const saved = Storage.get('export_formats', {})[option];
+    if (saved && (saved.xlsx || saved.pdf)) return { xlsx: !!saved.xlsx, pdf: !!saved.pdf };
+    return option.startsWith('print:') ? { xlsx: false, pdf: true } : { xlsx: true, pdf: false };
+  }
+
+  function rememberFormats(option, formats) {
+    const all = Storage.get('export_formats', {});
+    all[option] = { xlsx: !!formats.xlsx, pdf: !!formats.pdf };
+    Storage.set('export_formats', all);
+  }
+
+  let pendingExport = null;
+
+  function updateExportDialogState() {
+    const xlsx = $('exportFmtXlsx').checked, pdf = $('exportFmtPdf').checked;
+    $('btnExportConfirm').disabled = !xlsx && !pdf;
+    $('exportDialogHint').textContent = (xlsx && pdf)
+      ? 'Se descargarán dos ficheros. Si el navegador pregunta, permite las descargas múltiples.'
+      : (!xlsx && !pdf ? 'Marca al menos un formato.' : '');
+  }
+
+  function openExportDialog(p) {
+    pendingExport = p;
+    const n = p.table.rows.length;
+    $('exportDialogSummary').innerHTML =
+      `<strong>${escapeHtml(p.typeLabel)}</strong><br>`
+      + `${escapeHtml(p.brand.label)} · ${escapeHtml(p.gamaLabel || 'Todas las gamas')} · vigente a ${escapeHtml(p.tariffDate)}<br>`
+      + `<strong>${n}</strong> ${n === 1 ? 'fila' : 'filas'}`
+      + (n < p.visibleCount ? ` <span class="muted">(de ${p.visibleCount} visibles; el resto no tiene precio para este tipo)</span>` : '');
+    $('exportPdfNote').textContent = p.table.columns.length > 6 ? 'Hoja A4 apaisada (muchas columnas).' : 'Hoja A4 vertical.';
+    const f = defaultFormatsFor(currentOption);
+    $('exportFmtXlsx').checked = f.xlsx;
+    $('exportFmtPdf').checked = f.pdf;
+    updateExportDialogState();
+    $('modalExport').classList.remove('hidden');
+    $('btnExportConfirm').focus();
+  }
+
+  function closeExportDialog() {
+    $('modalExport').classList.add('hidden');
+    pendingExport = null;
+  }
+
+  async function confirmExportDialog() {
+    const p = pendingExport;
+    if (!p || exporting) return;
+    const formats = { xlsx: $('exportFmtXlsx').checked, pdf: $('exportFmtPdf').checked };
+    if (!formats.xlsx && !formats.pdf) return;
+    exporting = true;
+    $('btnExportConfirm').disabled = true;
+    try {
+      rememberFormats(currentOption, formats);
+      const names = [];
+      if (formats.xlsx) names.push(await ExcelWriter.exportTableExcel(p.table, p.brand.abbr, p.typeLabel, p.tariffDate));
+      if (formats.pdf) names.push(PdfWriter.exportTablePdf(p.table, p.brand, p.gamaLabel, p.tariffDate, p.typeLabel, p.title));
+      closeExportDialog();
+      $('exportStatus').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Exportado: ${names.map(n => `<strong>${escapeHtml(n)}</strong>`).join(' y ')} (${p.table.rows.length} filas).</small>`;
+    } catch (err) {
+      console.error('export error', err);
+      closeExportDialog();
+      $('exportStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ No se pudo exportar: ${escapeHtml((err && err.message) || String(err))}</small>`;
+    } finally {
+      exporting = false;
+    }
+  }
+
+  /** Botón "Exportar": prepara los datos (avisa si no hay nada) y abre el diálogo de formato. */
+  let exporting = false;
+  async function doExport() {
+    if (exporting) return;
+    try {
+      const prepared = await prepareExport();
+      if (prepared) openExportDialog(prepared);
+    } catch (err) {
+      console.error('doExport error', err);
+      $('exportStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ No se pudo exportar: ${escapeHtml((err && err.message) || String(err))}</small>`;
+    }
   }
 
   function setupListeners() {
@@ -906,6 +988,14 @@ const ScreenExport = (() => {
       renderPreviewTable();
     });
     $('btnDoExport').addEventListener('click', doExport);
+    $('btnExportConfirm').addEventListener('click', confirmExportDialog);
+    $('btnExportCancel').addEventListener('click', closeExportDialog);
+    $('exportFmtXlsx').addEventListener('change', updateExportDialogState);
+    $('exportFmtPdf').addEventListener('change', updateExportDialogState);
+    $('modalExport').addEventListener('click', (e) => { if (e.target === $('modalExport')) closeExportDialog(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('modalExport').classList.contains('hidden')) closeExportDialog();
+    });
     Store.on('rules:changed', ({ brandId }) => { if (brandId === currentBrandId) renderExportOptions(); });
     Store.on('screen:changed', (screen) => { if (screen === 'export') renderBrandSelect(); });
 

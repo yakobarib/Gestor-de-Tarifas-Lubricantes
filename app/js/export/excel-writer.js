@@ -161,127 +161,135 @@ const ExcelWriter = (() => {
     return filename;
   }
 
-  /**
-   * Export unificado (pantalla EXPORTACIÓN, "PVP (Venta)" y "Netos Bonus"): una fila del
-   * maestro por línea, con MARCA abreviada + REFERENCIA (sin prefijo), ambos niveles de
-   * coste que existan, y el precio calculado del nivel elegido. `rows` = filas del
-   * maestro (MasterDB), de una marca+gama concreta o de todas sus gamas juntas (export
-   * "Todas", ver pantalla Exportación). `levelConfig` acepta un nivel fijo, o una
-   * función `(row) => nivel` para el caso "Todas" — cada gama puede tener el mismo
-   * nivel configurado con márgenes distintos, así que se resuelve fila a fila según la
-   * gama real de esa fila.
-   */
-  async function exportSkritV2(rows, brandAbbr, levelConfig, tariffDate, typeLabel, bigContainerResolver) {
+  /* ------------------------------------------------------------------------------------
+     TABLAS DE SALIDA (ADR 0100): cada tipo de exportación se describe UNA vez como una tabla
+     neutra `{ sheetName, columns: [{ header, width, fmt }], rows: [[…]] }` y de ella salen
+     tanto el Excel (`exportTableExcel`) como el PDF (`PdfWriter.exportTablePdf`) — así los dos
+     formatos llevan siempre las mismas columnas y cifras (WYSIWYG con la pantalla).
+     `fmt`: 'eur' (importe), 'pct' (porcentaje con 2 decimales), 'liters' (litros del envase);
+     sin `fmt` es texto. `pdfHeader` es opcional: cabecera de la versión PDF si difiere de la
+     del Excel (que va en mayúsculas).
+     ------------------------------------------------------------------------------------ */
+
+  /** Tabla "Export unificado" (PVP Datos): una fila del maestro por línea, con MARCA + REFERENCIA
+   *  (sin prefijo), los tres costes que existan y el precio calculado del nivel elegido.
+   *  `levelConfig` acepta un nivel fijo o una función `(row) => nivel` para "Todas" — cada
+   *  gama puede tener el mismo nivel con márgenes distintos. */
+  function tableSkritV2(rows, brandAbbr, levelConfig, bigContainerResolver) {
     const resolveLevel = typeof levelConfig === 'function' ? levelConfig : () => levelConfig;
     const resolveBigContainer = typeof bigContainerResolver === 'function' ? bigContainerResolver : () => bigContainerResolver;
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('SKRIT');
-    setColumns(ws, [
-      { header: 'MARCA', width: 8 },
-      { header: 'REFERENCIA', width: 14 },
-      { header: 'DESCRIPCION', width: 50 },
-      { header: 'LITROS', width: 8 },
-      { header: 'FAMILIA', width: 8 },
-      { header: 'BIDONES Y CUBAS', width: 14 },
-      { header: 'COSTE FACTURA', width: 14, euro: true },
-      { header: 'COSTE NETO-NETO', width: 16, euro: true },
-      { header: 'COSTE TRIPLE NETO', width: 16, euro: true },
-      { header: 'PVP', width: 12, euro: true }
-    ]);
+    const body = [];
     for (const r of rows) {
       const c = Pricing.compute(r, resolveLevel(r) || {});
       if (c.pvp == null) continue; // sin coste base para este nivel (ej. netoNeto/tripleNeto aún no auditado)
-      const bigContainerMap = resolveBigContainer(r) || {};
-      const isBigContainer = !!bigContainerMap[r.formatKey];
-      ws.addRow([
-        brandAbbr,
-        exportRef(r.ref, brandAbbr),
-        exportDescription(r),
-        r.liters || null,
-        Parser.upperOut(r.fam || ''),
-        isBigContainer ? 'SÍ' : '',
+      const isBigContainer = !!(resolveBigContainer(r) || {})[r.formatKey];
+      body.push([
+        brandAbbr, exportRef(r.ref, brandAbbr), exportDescription(r), r.liters || null,
+        Parser.upperOut(r.fam || ''), isBigContainer ? 'SÍ' : '',
         r.costFactura != null ? r.costFactura : null,
         r.costNetoNeto != null ? r.costNetoNeto : null,
         r.costTripleNeto != null ? r.costTripleNeto : null,
         c.pvp
       ]);
     }
-
-    const filename = buildFilename(brandAbbr, typeLabel, tariffDate, 'xlsx');
-    return downloadWorkbook(wb, filename);
+    return {
+      sheetName: 'SKRIT',
+      columns: [
+        { header: 'MARCA', width: 8 }, { header: 'REFERENCIA', width: 14 }, { header: 'DESCRIPCION', width: 50 },
+        { header: 'LITROS', width: 8, fmt: 'liters' }, { header: 'FAMILIA', width: 8 }, { header: 'BIDONES Y CUBAS', width: 14 },
+        { header: 'COSTE FACTURA', width: 14, fmt: 'eur' }, { header: 'COSTE NETO-NETO', width: 16, fmt: 'eur' },
+        { header: 'COSTE TRIPLE NETO', width: 16, fmt: 'eur' }, { header: 'PVP', width: 12, fmt: 'eur' }
+      ],
+      rows: body
+    };
   }
 
-  /**
-   * Listado simple de coste (Factura / Neto-Neto / Triple Neto / Valor Regalo 1+1) —
-   * para imprimir o auditar, no para Skrit: sin ningún cálculo de margen, el propio
-   * coste tal cual. `costField` es el nombre del campo en `rows` ('costFactura',
-   * 'costNetoNeto', 'costTripleNeto' o '_regaloValue').
-   */
-  async function exportPriceList(rows, brandAbbr, costField, label, tariffDate, typeLabel, columnHeader) {
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet(label.slice(0, 31));
-    setColumns(ws, [
-      { header: 'MARCA', width: 8 },
-      { header: 'REFERENCIA', width: 14 },
-      { header: 'DESCRIPCION', width: 50 },
-      { header: 'LITROS', width: 8 },
-      { header: (columnHeader || label).toUpperCase(), width: 14, euro: true }
-    ]);
+  /** Listado simple de un importe por referencia (Factura / Neto-Neto / Triple Neto / Valor
+   *  Regalo 1+1 / Valor Reserva) — para imprimir o auditar, no para Skrit: el propio dato, sin
+   *  margen. `valueField` es el nombre del campo en `rows` ('costFactura', 'costNetoNeto',
+   *  'costTripleNeto', '_regaloValue', '_reservaValue'). */
+  function tablePriceList(rows, brandAbbr, valueField, label, columnHeader) {
+    const body = [];
     for (const r of rows) {
-      const cost = r[costField];
-      if (typeof cost !== 'number' || !isFinite(cost)) continue; // sin este coste auditado todavía
-      ws.addRow([brandAbbr, exportRef(r.ref, brandAbbr), exportDescription(r), r.liters || null, cost]);
+      const v = r[valueField];
+      if (typeof v !== 'number' || !isFinite(v)) continue; // sin este dato todavía
+      body.push([brandAbbr, exportRef(r.ref, brandAbbr), exportDescription(r), r.liters || null, v]);
     }
-
-    const filename = buildFilename(brandAbbr, typeLabel || label, tariffDate, 'xlsx');
-    return downloadWorkbook(wb, filename);
+    return {
+      sheetName: label.slice(0, 31),
+      columns: [
+        { header: 'MARCA', width: 8 }, { header: 'REFERENCIA', width: 14 }, { header: 'DESCRIPCION', width: 50 },
+        { header: 'LITROS', width: 8, fmt: 'liters' }, { header: (columnHeader || label).toUpperCase(), width: 14, fmt: 'eur' }
+      ],
+      rows: body
+    };
   }
 
-  /**
-   * "PVP (Skrit)" (ver ADR 0031): el listado mínimo tal cual lo pide Yako para subir a
-   * Skrit — MARCA, REFERENCIA, DESCRIPCION (editada), LITROS (por envase), "FAMILIA
-   * {marca}" (la real de la tarifa, con la marca en el nombre de columna — ver ADR 0077),
-   * FAMILIA SKRIT (ver ADR 0076 — solo aquí, en ningún otro tipo de exportación), COSTE
-   * COMPRA (el que usa el nivel para calcular el PVP) y PVP.
-   */
-  async function exportSkritLean(rows, brandAbbr, levelConfig, tariffDate, typeLabel, bigContainerResolver) {
+  /** "PVP (Skrit)" (ver ADR 0031): el listado mínimo tal cual lo pide Yako para subir a Skrit —
+   *  MARCA, REFERENCIA, DESCRIPCION (editada), LITROS (por envase), "FAMILIA {marca}", FAMILIA
+   *  SKRIT (ADR 0076 — solo aquí), COSTE COMPRA (el que usa el nivel para el PVP) y PVP. */
+  function tableSkritLean(rows, brandAbbr, levelConfig, bigContainerResolver) {
     const resolveLevel = typeof levelConfig === 'function' ? levelConfig : () => levelConfig;
     const resolveBigContainer = typeof bigContainerResolver === 'function' ? bigContainerResolver : () => bigContainerResolver;
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('SKRIT');
-    setColumns(ws, [
-      { header: 'MARCA', width: 8 },
-      { header: 'REFERENCIA', width: 14 },
-      { header: 'DESCRIPCION', width: 50 },
-      { header: 'LITROS', width: 8 },
-      { header: familiaProveedorLabel(brandAbbr).toUpperCase(), width: 12 },
-      { header: 'FAMILIA SKRIT', width: 12 },
-      { header: 'BIDONES Y CUBAS', width: 14 },
-      { header: 'COSTE FACTURA', width: 14, euro: true },
-      { header: 'PVP', width: 12, euro: true }
-    ]);
+    const body = [];
     for (const r of rows) {
       const level = resolveLevel(r) || {};
       const c = Pricing.compute(r, level);
       if (c.pvp == null) continue; // sin coste base para este nivel
       const cost = Pricing.resolveCost(r, level);
-      const bigContainerMap = resolveBigContainer(r) || {};
-      const isBigContainer = !!bigContainerMap[r.formatKey];
-      ws.addRow([
-        brandAbbr,
-        exportRef(r.ref, brandAbbr),
-        exportDescription(r),
-        r.liters || null,
-        Parser.upperOut(r.fam || ''),
-        familiaSkritFor(brandAbbr, r.liters),
-        isBigContainer ? 'SÍ' : '',
-        typeof cost === 'number' ? cost : null,
-        c.pvp
+      const isBigContainer = !!(resolveBigContainer(r) || {})[r.formatKey];
+      body.push([
+        brandAbbr, exportRef(r.ref, brandAbbr), exportDescription(r), r.liters || null,
+        Parser.upperOut(r.fam || ''), familiaSkritFor(brandAbbr, r.liters), isBigContainer ? 'SÍ' : '',
+        typeof cost === 'number' ? cost : null, c.pvp
       ]);
     }
+    return {
+      sheetName: 'SKRIT',
+      columns: [
+        { header: 'MARCA', width: 8 }, { header: 'REFERENCIA', width: 14 }, { header: 'DESCRIPCION', width: 50 },
+        { header: 'LITROS', width: 8, fmt: 'liters' }, { header: familiaProveedorLabel(brandAbbr).toUpperCase(), width: 12 },
+        { header: 'FAMILIA SKRIT', width: 12 }, { header: 'BIDONES Y CUBAS', width: 14 },
+        { header: 'COSTE FACTURA', width: 14, fmt: 'eur' }, { header: 'PVP', width: 12, fmt: 'eur' }
+      ],
+      rows: body
+    };
+  }
 
-    const filename = buildFilename(brandAbbr, typeLabel, tariffDate, 'xlsx');
-    return downloadWorkbook(wb, filename);
+  /** Tabla de las exportaciones "de imprimir" (PVP Imprimir, PVP Bonus, Netos Gasolineras).
+   *  `rows` traen `_printPvp` (y `_printDiscount` si `opts.discount`). `opts.includeBrand`:
+   *  antepone MARCA (los niveles secundarios; PVP Imprimir no la lleva). `opts.valueHeader`:
+   *  cabecera del importe ("PVP", "PVP Bonus", "Netos Gasolineras"). `opts.discount`: añade al
+   *  final "% DTO. S/ PVP" — descuento equivalente entre el PVP de Skrit y este neto. */
+  function tablePrint(rows, brandAbbr, opts) {
+    const o = opts || {};
+    const valueHeader = o.valueHeader || 'PVP';
+    const cols = [];
+    if (o.includeBrand) cols.push({ header: 'MARCA', pdfHeader: 'Marca', width: 8 });
+    cols.push(
+      { header: 'REFERENCIA', pdfHeader: 'Referencia', width: 14 },
+      { header: 'DESCRIPCION', pdfHeader: 'Producto', width: 50 },
+      { header: 'LITROS', pdfHeader: 'Litros', width: 8, fmt: 'liters' },
+      { header: valueHeader.toUpperCase(), pdfHeader: valueHeader, width: 18, fmt: 'eur' }
+    );
+    if (o.discount) cols.push({ header: '% DTO. S/ PVP', pdfHeader: '% Dto. s/ PVP', width: 14, fmt: 'pct' });
+    const body = rows.map(r => {
+      const cells = [Parser.upperRef(r.ref), Parser.upperOut(r.description || ''), r.liters != null ? r.liters : null, r._printPvp];
+      if (o.includeBrand) cells.unshift(brandAbbr);
+      if (o.discount) cells.push(typeof r._printDiscount === 'number' && isFinite(r._printDiscount) ? r._printDiscount : null);
+      return cells;
+    });
+    return { sheetName: valueHeader.slice(0, 31), columns: cols, rows: body };
+  }
+
+  /** Excel de cualquier tabla neutra (ver bloque de arriba). */
+  async function exportTableExcel(table, brandAbbr, typeLabel, tariffDate) {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(table.sheetName);
+    setColumns(ws, table.columns.map(c => ({ header: c.header, width: c.width, euro: c.fmt === 'eur' })));
+    table.columns.forEach((c, i) => { if (c.fmt === 'pct') ws.getColumn(i + 1).numFmt = '0.00" %"'; });
+    for (const row of table.rows) ws.addRow(row);
+    return downloadWorkbook(wb, buildFilename(brandAbbr, typeLabel, tariffDate, 'xlsx'));
   }
 
   /** Exporta las referencias pendientes de validar de una marca/gama al mismo formato
@@ -305,5 +313,5 @@ const ExcelWriter = (() => {
     return downloadWorkbook(wb, `Pendientes de validar ${brandLabel} ${dateSlug()}.xlsx`);
   }
 
-  return { exportSkritV2, exportSkritLean, exportPriceList, exportPendingValidation, buildFilename, dateSlug, fileBrandLabel, familiaSkritFor, familiaProveedorLabel, unitsPerBoxFallback };
+  return { tableSkritV2, tableSkritLean, tablePriceList, tablePrint, exportTableExcel, exportPendingValidation, buildFilename, dateSlug, fileBrandLabel, familiaSkritFor, familiaProveedorLabel, unitsPerBoxFallback };
 })();
