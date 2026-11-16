@@ -112,9 +112,8 @@ const ScreenHelp = (() => {
       <h4>Netos Bonus / Netos Gasolineras</h4>
       <p>Dos tarifas completamente aparte de PVP, para hojas impresas de uso interno —
       nunca van a Skrit. Cada una tiene su propio coste (siempre el más bajo disponible:
-      triple-neto, si no neto-neto, si no factura) y su propio margen por formato. La fila
-      "Salida impresa" decide qué formatos entran en esa hoja cuando se exporte desde
-      Exportación. Netos Gasolineras sigue exactamente el mismo patrón que Netos Bonus.</p>
+      triple-neto, si no neto-neto, si no factura) y su propio margen por formato. Qué
+      formatos se imprimen se elige al exportar, con "Formatos a exportar" en Exportación. Netos Gasolineras sigue exactamente el mismo patrón que Netos Bonus.</p>
       <h4>Flujo recomendado</h4>
       <ol>
         <li>Configura el margen por defecto de cada marca la primera vez.</li>
@@ -173,8 +172,9 @@ const ScreenHelp = (() => {
         <li><strong>PVP (Imprimir)</strong>: un PDF sin ningún coste (solo Referencia,
         Producto, Litros y PVP) — para entregar a un cliente o comercial.</li>
         <li><strong>Netos Bonus / Netos Gasolineras</strong>: un PDF sin coste (Marca,
-        Referencia, Producto, Litros y "PVP Bonus"/"PVP Gasolineras"), solo con los
-        formatos marcados "Salida impresa" en Reglas. Si una marca no muestra "Netos
+        Referencia, Producto, Litros y "PVP Bonus"/"Netos Gasolineras"; esta última con
+        una columna extra "% Dto. s/ PVP"), con los formatos que elijas en "Formatos a
+        exportar". Se puede sacar también en Excel. Si una marca no muestra "Netos
         Gasolineras" todavía en el desplegable, abre esa marca en Reglas una vez (con
         "Todas las gamas") para que se cree.</li>
         <li><strong>Neto Factura / Neto Neto / Neto Triple</strong>: listados simples con

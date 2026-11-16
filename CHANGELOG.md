@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.67] — 2026-11-16
+
+### Corregido
+- Netos Bonus / Netos Gasolineras ya no salen vacíos por tener "Salida impresa" a "No": esa fila desaparece de
+  Reglas y los formatos se eligen solo con "Formatos a exportar" en Exportación. Ver ADR 0101.
+
 ## [v1.0.66] — 2026-11-16
 
 ### Cambiado

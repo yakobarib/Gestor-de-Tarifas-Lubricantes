@@ -47,7 +47,7 @@ const ScreenRules = (() => {
   /** Netos Bonus: coste en cascada (siempre el más bajo disponible, ver ADR 0016), nunca
    *  va a Skrit — son hojas impresas para comerciales, no dependen de Skrit — y en vez de
    *  `onlyFormats` (que antes decidía a la vez "tiene precio" y "se imprime") ahora
-   *  `printFormats` solo decide qué formatos se incluyen en la hoja impresa; el precio se
+   *  `printFormats` es un resto obsoleto (ADR 0101): ya no decide nada, los formatos se eligen al exportar; el precio se
    *  calcula para cualquier formato con coste disponible. `byFormat`/`premiumByFormat`
    *  empiezan vacíos (antes traían una semilla fija de 20%/15% y 50€/100€ para bidones/
    *  cubas, indistinguible de un valor puesto a mano — Margen por defecto no la seguía
@@ -331,11 +331,6 @@ const ScreenRules = (() => {
     return `<td><button type="button" class="format-toggle-btn ${active ? 'active' : ''}" data-action="toggle-mode" data-mode="${mode}" data-format="${escapeHtml(formatKey)}" aria-pressed="${active}">${active ? 'Sí' : 'No'}</button></td>`;
   }
 
-  function printToggleCell(lvl, formatKey) {
-    const active = !!(lvl.printFormats && lvl.printFormats[formatKey]);
-    return `<td><button type="button" class="format-toggle-btn ${active ? 'active' : ''}" data-action="toggle-print" data-format="${escapeHtml(formatKey)}" aria-pressed="${active}">${active ? 'Sí' : 'No'}</button></td>`;
-  }
-
   function formatTableHtml(lvl, formats) {
     // `data-index` en el propio input (no solo en la <table> contenedora) — lo lee
     // directamente el listener de "change" de más abajo; sin él, editar el margen/
@@ -359,7 +354,7 @@ const ScreenRules = (() => {
         const hasValue = lvl.premiumByFormat && lvl.premiumByFormat[f.key] != null;
         return `<td><input type="number" min="0" step="0.5" class="${hasValue ? 'has-value' : ''}" data-field="premiumByFormat" data-index="${lvl._index}" data-format="${escapeHtml(f.key)}" placeholder="0" value="${hasValue ? lvl.premiumByFormat[f.key] : ''}"></td>`;
       }).join('')}</tr>`;
-      extraRows = `${premiumRow}<tr><th>Salida impresa</th>${formats.map(f => printToggleCell(lvl, f.key)).join('')}</tr>`;
+      extraRows = premiumRow;
     }
 
     return `
@@ -491,17 +486,6 @@ const ScreenRules = (() => {
     renderLevels();
   }
 
-  function togglePrintFormat(index, formatKey) {
-    const cfg = loadConfig(currentBrandId, currentGama);
-    const lvl = cfg.priceLevels[index];
-    if (!lvl) return;
-    if (!lvl.printFormats) lvl.printFormats = {};
-    if (lvl.printFormats[formatKey]) delete lvl.printFormats[formatKey];
-    else lvl.printFormats[formatKey] = true;
-    saveConfig(currentBrandId, currentGama, cfg);
-    renderLevels();
-  }
-
   function setupListeners() {
     $('rulesBrandSelect').addEventListener('change', (e) => {
       currentBrandId = e.target.value;
@@ -538,11 +522,6 @@ const ScreenRules = (() => {
         const index = parseInt(modeBtn.closest('table').dataset.index, 10);
         toggleFormatMode(index, modeBtn.dataset.format, modeBtn.dataset.mode);
         return;
-      }
-      const printBtn = e.target.closest('[data-action="toggle-print"]');
-      if (printBtn) {
-        const index = parseInt(printBtn.closest('table').dataset.index, 10);
-        togglePrintFormat(index, printBtn.dataset.format);
       }
     });
     $('btnExportPolicies').addEventListener('click', doExportPolicies);

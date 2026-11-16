@@ -135,13 +135,11 @@ const PdfWriter = (() => {
   function bonusTableRow(bonus, f) {
     const info = effectiveMarginInfo(bonus, f.key);
     const premium = bonus.premiumByFormat && bonus.premiumByFormat[f.key];
-    const printed = !!(bonus.printFormats && bonus.printFormats[f.key]);
     return [
       f.label,
       info.pct != null ? info.pct.toFixed(1) + '%' : '—',
       info.realPct != null ? info.realPct.toFixed(1) + '%' : '—',
-      premium != null ? formatEurPdf(premium) : '—',
-      printed ? 'Sí' : 'No'
+      premium != null ? formatEurPdf(premium) : '—'
     ];
   }
 
@@ -152,7 +150,7 @@ const PdfWriter = (() => {
   }
 
   /** Líneas de "en qué se diferencia de la plantilla" para un mapa por formato
-   *  (byFormat/formatModes/premiumByFormat/printFormats) — compara clave a clave contra
+   *  (byFormat/formatModes/premiumByFormat) — compara clave a clave contra
    *  la plantilla, formateando cada valor con `fmt`. */
   function diffMapLines(label, mapFrom, mapTo, fmt) {
     const lines = [];
@@ -188,7 +186,6 @@ const PdfWriter = (() => {
     if (diffValue(tBonus.rounding, cBonus.rounding)) lines.push(`Netos Bonus — redondeo: ${ROUNDING_LABELS[tBonus.rounding] || '—'} -> ${ROUNDING_LABELS[cBonus.rounding] || '—'}.`);
     lines.push(...diffMapLines('Netos Bonus — margen', tBonus.byFormat, cBonus.byFormat, v => v != null ? v + '%' : 'por defecto'));
     lines.push(...diffMapLines('Netos Bonus — obsequio', tBonus.premiumByFormat, cBonus.premiumByFormat, v => v != null ? formatEurPdf(v) : 'sin obsequio'));
-    lines.push(...diffMapLines('Netos Bonus — salida impresa', tBonus.printFormats, cBonus.printFormats, v => v ? 'Sí' : 'No'));
 
     return lines;
   }
@@ -241,7 +238,7 @@ const PdfWriter = (() => {
       doc.text('Netos Bonus (para Comerciales)', 14, y);
       doc.autoTable({
         startY: y + 3,
-        head: [['Formato', 'Margen', 'Beneficio', 'Obsequio', 'Salida impresa']],
+        head: [['Formato', 'Margen', 'Beneficio', 'Obsequio']],
         body: formats.map(f => bonusTableRow(bonus, f)),
         styles: tableStyles, headStyles, alternateRowStyles: altStyles,
         margin: { left: 14, right: 14 }

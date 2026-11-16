@@ -656,12 +656,11 @@ const ScreenExport = (() => {
 
     if (kind === 'print') {
       // "PVP (Imprimir)" usa siempre el nivel "pvp"; Netos Bonus/Netos Gasolineras (ver
-      // ADR 0039/0073) usan su propio nivel y, como su Excel de antes, solo entran los
-      // formatos con "Salida impresa" marcada — mismo criterio que la rama de más abajo.
-      // Ambas comparten exactamente el mismo formato de columnas (Marca, Referencia,
+      // ADR 0039/0073) usan su propio nivel. Qué formatos entran lo decide solo el selector
+      // "Formatos a exportar" de esta pantalla (ADR 0101). Ambas comparten exactamente el mismo formato de columnas (Marca, Referencia,
       // Producto, Litros, "PVP {sufijo}"), solo cambia el sufijo — a diferencia de PVP
       // (Imprimir), que no lleva Marca (siempre una sola marca en pantalla a la vez, no
-      // hace falta repetirla) ni obliga a "Salida impresa".
+      // hace falta repetirla).
       const isSecondary = key !== 'pvp';
       const valueHeader = isSecondary ? PRINT_VALUE_HEADER[key] : 'PVP';
       const withDiscount = DISCOUNT_VS_PVP_LEVELS.has(key);
@@ -676,12 +675,6 @@ const ScreenExport = (() => {
         levelCache[gama] = lvl || null;
         return levelCache[gama];
       };
-      if (isSecondary) {
-        visible = visible.filter(r => {
-          const lvl = levelFor(r.gama);
-          return lvl && lvl.printFormats && lvl.printFormats[r.formatKey];
-        });
-      }
       updateCountBox(visible.length, rows.length);
       const tally = newErrorTally();
       const frag = document.createDocumentFragment();
@@ -843,8 +836,8 @@ const ScreenExport = (() => {
       }
       // 'print': solo las filas con precio calculado (mismo criterio que la previsualización).
       // Se recalcula `_printPvp` aquí en vez de fiarse del último render de la tabla, por si los
-      // filtros cambiaron sin repintar. Netos Bonus/Netos Gasolineras además solo incluyen los
-      // formatos marcados "Salida impresa" (ADR 0026 v2) y comparten formato de columnas (ADR 0073).
+      // filtros cambiaron sin repintar. Netos Bonus/Netos Gasolineras comparten formato de columnas
+      // (ADR 0073); los formatos los filtra solo el selector de esta pantalla (ADR 0101).
       const resolveLevel = typeof resolver === 'function' ? resolver : () => resolver;
       const isSecondary = key !== 'pvp';
       const secondaryLabel = key === 'netos_bonus' ? 'Netos Bonus' : 'Netos Gasolineras';
@@ -854,13 +847,7 @@ const ScreenExport = (() => {
         r._printPvp = pvp;
         return pvp != null;
       });
-      if (isSecondary) {
-        printable = printable.filter(r => {
-          const lvl = resolveLevel(r);
-          return lvl && lvl.printFormats && lvl.printFormats[r.formatKey];
-        });
-      }
-      if (!printable.length) return empty(isSecondary ? `Ningún formato visible está marcado con "Salida impresa" en ${secondaryLabel}.` : 'Ninguna referencia visible tiene PVP calculado.');
+      if (!printable.length) return empty(isSecondary ? `Ninguna referencia visible tiene precio calculado en ${secondaryLabel}.` : 'Ninguna referencia visible tiene PVP calculado.');
       const withDiscount = DISCOUNT_VS_PVP_LEVELS.has(key);
       if (withDiscount) {
         const pvpResolver = pvpResolverFor(brand);
