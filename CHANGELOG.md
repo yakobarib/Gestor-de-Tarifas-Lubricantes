@@ -2,6 +2,21 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.68] — 2026-12-09
+
+### Añadido
+- Importación: antes de guardar nada se comprueba que el fichero se ha entendido por completo
+  (referencias y precios completos, gamas conocidas, sin duplicados contradictorios, cobertura de
+  la hoja). Si algo falla, sale un cuadro con el motivo y no se importa nada. Ver ADR 0102.
+- Importación: al terminar sale un resumen (leídas, nuevas, estables, desaparecidas, suben, bajan,
+  variación media, familias, avisos), también para el fichero de triple-neto de AD Parts.
+- Tarifas: botón "Histórico de importaciones" con todas las tarifas importadas por marca y fecha y
+  acceso al resumen de cada una. Nueva tabla compartida `tariff_import_log` (solo de añadir) y
+  21 entradas reconstruidas de lo ya importado.
+
+### Cambiado
+- Tras importar ya no se salta solo a Tarifas: primero el resumen, y desde él "Ver en Tarifas".
+
 ## [v1.0.67] — 2026-11-16
 
 ### Corregido

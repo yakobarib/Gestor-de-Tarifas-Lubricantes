@@ -59,7 +59,7 @@
     <div class="sidebar-footer">
       <p>Diseñado por <strong>Yakoba Moreno</strong></p>
       <p>Desarrollado en <strong>Claude Code</strong></p>
-      <span class="sidebar-version">v1.0.67</span>
+      <span class="sidebar-version">v1.0.68</span>
     </div>
   </aside>
 
@@ -230,6 +230,10 @@
     <div class="field">
       <label for="tariffDateTarifas">Fecha tarifa</label>
       <input type="date" id="tariffDateTarifas" title="Fecha de la tarifa">
+    </div>
+    <div class="field field-action">
+      <label>&nbsp;</label>
+      <button type="button" id="btnImportHistory" class="secondary-btn" title="Todas las tarifas importadas, por marca y fecha, con el resumen de cada una">Histórico de importaciones</button>
     </div>
   </div>
 
@@ -542,12 +546,14 @@
 <script src="js/core/parser.js"></script>
 <script src="js/core/pricing.js"></script>
 <script src="js/core/history.js"></script>
+<script src="js/core/import-check.js"></script>
 <script src="js/core/rebrand-map.js"></script>
 <script src="js/core/brands.js"></script>
 <script type="module" src="js/core/neon-bridge.mjs"></script>
 <script src="js/core/auth.js"></script>
 <script src="js/core/neon-master.js"></script>
 <script src="js/core/neon-tariffs.js"></script>
+<script src="js/core/tariff-import-log.js"></script>
 <script src="js/core/neon-rules.js"></script>
 <script src="js/core/rules-audit.js"></script>
 <script src="js/core/rules-author.js"></script>
@@ -577,6 +583,7 @@
 <script src="js/comparison/equivalence-reader.js"></script>
 <script src="js/comparison/equivalence-index.js"></script>
 
+<script src="js/screens/import-summary.js"></script>
 <script src="js/screens/screen-import.js"></script>
 <script src="js/screens/screen-tarifas.js"></script>
 <script src="js/screens/screen-rules.js"></script>

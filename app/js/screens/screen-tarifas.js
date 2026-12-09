@@ -580,6 +580,9 @@ const ScreenTarifas = (() => {
       $('loadStatusTarifas').innerHTML = `<small style="color: var(--pico-ins-color);">✓ Tarifa vigente de ${escapeHtml(label)} actualizada.</small>`;
     });
 
+    // Histórico de todas las importaciones (ADR 0102): abre en la marca que se está viendo.
+    $('btnImportHistory').addEventListener('click', () => ImportSummary.openHistory(currentBrandId || ''));
+
     $('btnBackToImport').addEventListener('click', () => {
       Router.show('import');
     });

@@ -83,14 +83,22 @@ const AdPartsTripleNeto = (() => {
     const { raw, header, sheetName } = found;
     const rows = [];
     let lastDesc = null;
+    // Para ImportCheck (ADR 0102): filas con referencia, las que se saltaron por no traer un
+    // coste numérico y cuántas refs venían repetidas.
+    const stats = { refRows: 0, nonNumeric: 0, nonNumericRefs: [], duplicates: 0 };
     for (let i = header.headerIdx + 1; i < raw.length; i++) {
       const r = raw[i];
       if (!r) continue;
       const refRaw = r[header.idxRef];
       if (refRaw == null || String(refRaw).trim() === '') continue;
+      stats.refRows++;
       if (header.idxDesc >= 0 && r[header.idxDesc]) lastDesc = Parser.cleanDescription(r[header.idxDesc]);
       const cost = r[header.idxCurrent];
-      if (typeof cost !== 'number' || !isFinite(cost)) continue;
+      if (typeof cost !== 'number' || !isFinite(cost)) {
+        stats.nonNumeric++;
+        if (stats.nonNumericRefs.length < 6) stats.nonNumericRefs.push(String(refRaw).replace(/\./g, '').trim());
+        continue;
+      }
       const refDigits = String(refRaw).replace(/\./g, '').trim();
       const liters = Parser.litersFromRefSuffix(refDigits);
       rows.push({
@@ -105,7 +113,8 @@ const AdPartsTripleNeto = (() => {
     // El propio fichero de AD Parts trae, alguna vez, la misma ref repetida (código de
     // familia.formato duplicado) — se queda con la última aparición, no con la primera.
     const byRef = new Map(rows.map(r => [r.ref, r]));
-    return { rows: [...byRef.values()], monthLabel: header.currentLabel, sheetUsed: sheetName };
+    stats.duplicates = rows.length - byRef.size;
+    return { rows: [...byRef.values()], monthLabel: header.currentLabel, sheetUsed: sheetName, stats };
   }
 
   return { detect, parse };

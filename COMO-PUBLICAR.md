@@ -9,7 +9,7 @@ Los archivos que necesitas subir están todos en esta carpeta (`Gestor-de-Tarifa
 Abre **PowerShell** (Win+R → `powershell`) y ejecuta línea a línea:
 
 ```powershell
-cd "C:\Users\RIB\Documents\DOCUMENTOS RIB\DOCUMENTOS\CLAUDE\Proyectos\Optimizador de Precios\Gestor-de-Tarifas-Lubricantes"
+cd "C:\Users\RIB\Documents\DOCUMENTOS RIB\DOCUMENTOS\CLAUDE\Proyectos\Gestor de Tarifas\Optimizador de Precios\Gestor-de-Tarifas-Lubricantes"
 git init
 git branch -M main
 git remote add origin https://github.com/yakobarib/Gestor-de-Tarifas-Lubricantes.git

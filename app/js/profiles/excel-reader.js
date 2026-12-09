@@ -60,6 +60,11 @@ const ExcelReader = (() => {
       if (profile.detect(filename, workbook)) {
         const result = profile.read(workbook);
         result.id = profile.id;
+        // Cobertura (ver ImportCheck, ADR 0102): solo cuando el perfil lee UNA hoja con
+        // nombre real — los que juntan varias hojas ("Coste / ADStandard") no se miden.
+        if (typeof ImportCheck !== 'undefined' && result.sheetUsed && workbook.Sheets[result.sheetUsed]) {
+          result.coverage = ImportCheck.countCandidateRows(workbook, result.sheetUsed);
+        }
         return result;
       }
     }

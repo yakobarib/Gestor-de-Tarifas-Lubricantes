@@ -24,7 +24,15 @@ const ScreenHelp = (() => {
         ya había.</li>
         <li>Cada tarjeta muestra cuántas referencias tiene y la fecha de la última
         importación.</li>
-        <li>Al terminar, se abre automáticamente Tarifas para revisar lo cargado.</li>
+        <li>Antes de guardar nada, la app comprueba que ha entendido el fichero entero
+        (referencias y precios completos, gamas conocidas, ninguna fila a medias). Si algo
+        no cuadra, sale un cuadro rojo con el motivo y <strong>no se importa nada</strong>.</li>
+        <li>Si el fichero es correcto, sale un <strong>resumen de la importación</strong>:
+        referencias leídas, nuevas, estables y desaparecidas, cuántas suben y cuántas bajan
+        de precio (con la variación media), a cuántas familias pertenecen, y avisos (por
+        ejemplo, referencias sin descripción verificada). Desde ahí puedes pasar a Tarifas.</li>
+        <li>El resumen se guarda en el histórico: en Tarifas, el botón "Histórico de
+        importaciones" lista todas las tarifas importadas por marca y fecha.</li>
       </ul>
       <h4>Zonas especiales (debajo de las tarjetas)</h4>
       <ul>
@@ -45,7 +53,8 @@ const ScreenHelp = (() => {
         fichero de "Triple-Neto" (con dos columnas de mes para comparar variación).
         Suéltalo en la misma tarjeta — se detecta solo, elige el mes más reciente de las
         dos columnas, y actualiza el coste triple-neto de las referencias que ya tengas
-        importadas (no crea una tarifa nueva ni cambia la fecha de la tarjeta).</li>
+        importadas (no crea una tarifa nueva ni cambia la fecha de la tarjeta). También
+        saca su resumen: referencias actualizadas, sin emparejar y variación media.</li>
         <li><strong>Repsol</strong>: la variante "con aportaciones" rellena a la vez
         factura, neto-neto y triple-neto en la misma importación.</li>
       </ul>
@@ -75,6 +84,12 @@ const ScreenHelp = (() => {
       </ul>
       <p>Aquí no se ve el PVP ni el margen — eso se configura en Reglas y se revisa en
       Exportación.</p>
+      <h4>Histórico de importaciones</h4>
+      <p>El botón "Histórico de importaciones" (junto a Marca y Fecha tarifa) lista todas las
+      tarifas importadas, por marca y fecha, con sus referencias, nuevas, desaparecidas y
+      variación media. "Resumen" abre el mismo cuadro que salió al importar. Las filas
+      marcadas como <em>reconstruidas</em> son anteriores a esta función: solo conservan la
+      fecha y el número de referencias.</p>
       <h4>Filtros</h4>
       <p>Busca por referencia o producto, filtra por formato (litraje) o por estado (solo
       nuevas / solo estables).</p>

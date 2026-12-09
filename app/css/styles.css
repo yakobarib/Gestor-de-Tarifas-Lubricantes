@@ -756,3 +756,51 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 .export-format-option small { display: block; }
 .export-format-sub { padding: 0.1rem 0 0.35rem 1.7rem; font-size: 0.85rem; }
 .export-format-sub input:disabled + span { opacity: 0.5; }
+
+/* Resumen / error / histórico de importaciones (ver ADR 0102). Ventanas creadas por
+   js/screens/import-summary.js. Z-index por encima del modal base: el resumen se abre
+   también desde el histórico y no debe quedar detrás. */
+#modalImportSummary, #modalImportError { z-index: 120; }
+#modalImportHistory { z-index: 110; }
+.import-modal { max-width: 760px; width: min(760px, 96vw); max-height: 88vh; }
+.import-modal.import-modal-wide { max-width: 1100px; width: min(1100px, 96vw); }
+.import-meta { font-size: 0.82rem; margin: 0.1rem 0 0.6rem; }
+.import-box { padding: 0.55rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.84rem; margin: 0.5rem 0; border: 1px solid transparent; }
+.import-box ul { margin: 0.3rem 0 0; max-height: none; }
+.import-box-ok { background: #e8f5e8; border-color: #c4e3c4; color: #2d6a2d; }
+.import-box-warn { background: #fff8e6; border-color: #f0dda3; color: #7a5a00; }
+.import-box-err { background: #fdeaea; border-color: #f2c2c2; color: #9b2c2c; }
+.import-box-note { background: var(--surface-muted); border-color: var(--border-muted); color: var(--text-strong); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .import-box-ok { background: rgba(60, 170, 80, 0.14); border-color: rgba(60, 170, 80, 0.35); color: #b9e6c1; }
+  :root:not([data-theme="light"]) .import-box-warn { background: rgba(240, 189, 0, 0.12); border-color: rgba(240, 189, 0, 0.3); color: #ecdfc2; }
+  :root:not([data-theme="light"]) .import-box-err { background: rgba(220, 70, 70, 0.14); border-color: rgba(220, 70, 70, 0.38); color: #f3c2c2; }
+}
+:root[data-theme="dark"] .import-box-ok { background: rgba(60, 170, 80, 0.14); border-color: rgba(60, 170, 80, 0.35); color: #b9e6c1; }
+:root[data-theme="dark"] .import-box-warn { background: rgba(240, 189, 0, 0.12); border-color: rgba(240, 189, 0, 0.3); color: #ecdfc2; }
+:root[data-theme="dark"] .import-box-err { background: rgba(220, 70, 70, 0.14); border-color: rgba(220, 70, 70, 0.38); color: #f3c2c2; }
+.import-fam { font-size: 0.88rem; margin: 0.2rem 0 0.4rem; }
+.import-sub { font-size: 0.85rem; margin: 0.7rem 0 0.2rem; }
+.import-errors { font-size: 0.85rem; padding-left: 1.2rem; max-height: none; }
+.import-refs { font-size: 0.78rem; word-break: break-word; margin: 0.3rem 0; }
+.import-details { margin: 0.45rem 0; border: 1px solid var(--pico-card-border-color); border-radius: var(--radius-sm); padding: 0.3rem 0.6rem; }
+.import-details > summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; padding: 0.15rem 0; }
+.import-list-wrap { max-height: 38vh; overflow: auto; margin: 0.35rem 0; }
+.import-history-wrap { max-height: none; overflow-y: visible; }
+.import-history-wrap .import-list th, .import-history-wrap .import-list td { padding: 0.3rem 0.4rem; }
+.import-history-wrap .import-list .secondary-btn { padding: 0.15rem 0.5rem; font-size: 0.75rem; }
+.import-list { font-size: 0.8rem; width: 100%; }
+.import-list th { position: sticky; top: 0; background: var(--pico-card-background-color); z-index: 1; }
+.import-list td.num, .import-list th.num { text-align: right; white-space: nowrap; }
+.import-history-filter { max-width: 260px; margin-bottom: 0.5rem; }
+.import-history-filter select { margin: 0; padding: 0.4rem 0.6rem; font-size: 0.85rem; height: auto; }
+.delta-up { color: #b04040; font-weight: 600; }
+.delta-down { color: #2d7a2d; font-weight: 600; }
+:root[data-theme="dark"] .delta-up { color: #f19a9a; }
+:root[data-theme="dark"] .delta-down { color: #8fd49a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .delta-up { color: #f19a9a; }
+  :root:not([data-theme="light"]) .delta-down { color: #8fd49a; }
+}
+.kpi.kpi-up .value small, .kpi.kpi-down .value small { margin-left: 0.4rem; }
+.field-action button { white-space: nowrap; }
