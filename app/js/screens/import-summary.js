@@ -159,6 +159,21 @@ const ImportSummary = (() => {
         ${o.goToTarifas ? '<button type="button" class="secondary-btn" data-import-close>Cerrar</button><button type="button" class="primary-btn" data-import-goto>Ver en Tarifas</button>' : '<button type="button" class="primary-btn" data-import-close>Cerrar</button>'}
       </div>`;
 
+    if (o.bodyOnly) {
+      return `
+      <h4 class="import-sub">Lo que se importaría</h4>
+      <p class="muted import-meta"><em>${esc(s.referenceLabel || '')}</em></p>
+      <div class="kpis">
+        ${kpi(isTriple ? 'Referencias actualizadas' : 'Referencias leídas', n0(isTriple ? t.updated : t.rows))}
+        ${kpi(isTriple ? 'Sin triple-neto anterior' : 'Nuevas', n0(c.new), t.rows && !isTriple ? Math.round(c.new / t.rows * 100) + '%' : '', 'new')}
+        ${kpi('Estables', n0(c.stable), t.rows && !isTriple ? Math.round(c.stable / t.rows * 100) + '%' : '', 'stable')}
+        ${isTriple ? kpi('Sin emparejar', n0(t.unmatched), '', 'obsolete') : kpi('Desaparecidas', n0(c.disappeared), '', 'obsolete')}
+      </div>
+      ${dirKpis}
+      <p class="import-fam">${famText}</p>
+      ${warn}
+      ${details}`;
+    }
     return `
       <h3>${o.justImported ? 'Importación terminada · ' : 'Resumen de importación · '}${brand}</h3>
       <p class="muted import-meta">${metaBits.join(' · ')}</p>
@@ -182,6 +197,37 @@ const ImportSummary = (() => {
     const el = show('modalImportSummary', summaryHtml(summary, o), true);
     const go = el.querySelector('[data-import-goto]');
     if (go) go.addEventListener('click', () => { el.classList.add('hidden'); if (typeof o.onGoToTarifas === 'function') o.onGoToTarifas(); });
+  }
+
+  /* ----- fase 1: análisis antes de importar (ADR 0103) ----- */
+  const CHECK_ICON = { ok: '✓', warn: '⚠', err: '✕', info: 'ℹ' };
+
+  function checklistHtml(checks) {
+    return `<ul class="import-checks">${checks.map(c => `<li class="import-check import-check-${c.status}">
+      <span class="import-check-icon">${CHECK_ICON[c.status] || '•'}</span>
+      <span><strong>${esc(c.title)}</strong>${c.detail ? `<br><span class="import-check-detail">${esc(c.detail)}</span>` : ''}</span></li>`).join('')}</ul>`;
+  }
+
+  /** Cuadro "Revisar antes de importar": diagnóstico del fichero + lo que se importaría.
+   *  `a` = { fileName, brandLabel, checks:[{status,title,detail}], summary|null, canImport, duplicate,
+   *          confirmLabel }; `onConfirm` se llama al pulsar Importar (el cuadro se cierra antes). */
+  function openAnalysis(a, onConfirm) {
+    const hasErr = a.checks.some(c => c.status === 'err');
+    const body = a.summary ? summaryHtml(a.summary, { bodyOnly: true }) : '';
+    const confirmBtn = a.canImport
+      ? `<button type="button" class="${a.duplicate ? 'secondary-btn' : 'primary-btn'}" data-import-confirm>${esc(a.confirmLabel || 'Importar')}</button>`
+      : '';
+    const el = show('modalImportAnalysis', `
+      <h3>${hasErr ? '❌ No se puede importar' : 'Revisar antes de importar'}</h3>
+      <p class="muted import-meta">Fichero «${esc(a.fileName)}»${a.brandLabel ? ' · ' + esc(a.brandLabel) : ''} · <strong>todavía no se ha guardado nada</strong></p>
+      ${checklistHtml(a.checks)}
+      ${body}
+      <div class="actions">
+        <button type="button" class="${a.canImport ? 'secondary-btn' : 'primary-btn'}" data-import-close>${a.canImport ? 'Cancelar' : 'Cerrar'}</button>
+        ${confirmBtn}
+      </div>`, true);
+    const ok = el.querySelector('[data-import-confirm]');
+    if (ok) ok.addEventListener('click', () => { ok.disabled = true; el.classList.add('hidden'); if (typeof onConfirm === 'function') onConfirm(); });
   }
 
   /* ----- error de importación ----- */
@@ -271,5 +317,5 @@ const ImportSummary = (() => {
     }
   }
 
-  return { open, openError, openHistory, summaryHtml };
+  return { open, openError, openHistory, openAnalysis, summaryHtml };
 })();

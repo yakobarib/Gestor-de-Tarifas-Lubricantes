@@ -126,51 +126,6 @@ const ScreenImport = (() => {
   }
 
   /* ----- handlers ----- */
-  /** Fichero dedicado de Triple-Neto de AD Parts (ver ADR 0030): no es una tarifa
-   *  completa — solo trae ref + coste triple-neto del mes más reciente, sin gama (el
-   *  fichero mezcla normal/standard sin indicarlo). Se resuelve cruzando cada ref
-   *  contra el maestro ya existente (cualquiera de sus gamas); las refs que todavía no
-   *  se hayan importado con su tarifa de factura no tienen dónde guardarse y se
-   *  reportan como "sin emparejar". No navega a Tarifas — no hay una tarifa nueva que
-   *  revisar ahí, es solo una actualización de coste en segundo plano. */
-  async function handleAdPartsTripleNeto(workbook, brandId, fileName) {
-    const parsed = AdPartsTripleNeto.parse(workbook);
-    const brand = findBrand(brandId);
-    const existing = await MasterDB.getByBrand(brandId, null);
-    const rowByRef = new Map(existing.map(r => [r.ref, r]));
-    const matched = [];            // { row, gama, prev }
-    const unmatchedRefs = [];
-    for (const row of parsed.rows) {
-      const ex = rowByRef.get(row.ref);
-      if (!ex) { unmatchedRefs.push(row.ref); continue; }
-      matched.push({ row, gama: ex.gama, prev: ex.costTripleNeto });
-    }
-    // Comprobación ANTES de guardar nada (ADR 0102): si el fichero no se entiende del todo,
-    // no se actualiza ni una referencia.
-    const check = ImportCheck.validateTripleNeto(parsed, { matched: matched.length, unmatched: unmatchedRefs.length, unmatchedRefs });
-    if (!check.ok) {
-      $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ Importación cancelada: ${escapeHtml(check.errors[0].message)} Se ha descartado el fichero entero.</small>`;
-      ImportSummary.openError({ fileName, brandLabel: brand ? brand.label + ' · Triple-neto' : '', errors: check.errors, warnings: check.warnings });
-      return;
-    }
-    const tariffDate = todayLocalISO();
-    const summary = ImportCheck.summarizeTripleNeto({ brand, parsed, fileName, tariffDate, matched, unmatchedRefs, check });
-    const byGama = new Map();
-    for (const m of matched) {
-      if (!byGama.has(m.gama)) byGama.set(m.gama, []);
-      byGama.get(m.gama).push(m.row);
-    }
-    for (const [gama, rows] of byGama) {
-      await MasterDB.putRows(brandId, gama, rows, 'factura');
-    }
-    $('loadStatus').innerHTML = `<small class="muted">✓ Triple-neto (<strong>${escapeHtml(String(parsed.monthLabel))}</strong>): ` +
-      `<strong>${matched.length}</strong> referencias actualizadas` +
-      (unmatchedRefs.length ? `, <strong>${unmatchedRefs.length}</strong> sin emparejar (todavía sin importar con su tarifa de factura).` : '.') +
-      `</small>`;
-    recordInHistory(summary);
-    ImportSummary.open(summary, { justImported: true });
-  }
-
   /** Guarda el resumen en el histórico compartido (Neon). No bloquea ni deshace el import:
    *  si falla, se avisa y el resumen se ve igualmente en el cuadro de al terminar. */
   function recordInHistory(summary) {
@@ -195,86 +150,212 @@ const ScreenImport = (() => {
     return previousByGama;
   }
 
-  /** Carga una tarifa de proveedor soltada/elegida en la tarjeta de una marca concreta.
-   *  Si el proveedor detectado no coincide con la tarjeta donde se soltó, se avisa antes
-   *  de continuar (fichero equivocado en la marca equivocada) — se carga igualmente bajo
-   *  el proveedor real detectado, no bajo la marca de la tarjeta. */
+  /* ----- importación en dos fases (ADR 0103) -----
+     Fase 1 (`analyzeFile`): se lee el fichero SIN guardar nada y se diagnostica — ¿es un Excel?,
+     ¿se reconoce el formato?, ¿está completo?, ¿es nuevo o ya se importó? — y se calcula lo que
+     entraría (el resumen). Fase 2 (`commit`, solo si se pulsa Importar): se guarda en el maestro,
+     se anota en el histórico y se enseña el resumen final. */
+
+  const MAX_BYTES = 40 * 1024 * 1024;
+
+  /** Importaciones anteriores del mismo fichero (misma huella SHA-256) o con el mismo nombre. */
+  async function findPriorImports(brandId, fileHash, fileName) {
+    try {
+      const rows = (await TariffImportLog.fetchAll()).filter(r => r.brand_id === brandId && !r.reconstructed);
+      const sameFile = fileHash ? rows.find(r => r.summary && r.summary.fileHash === fileHash) : null;
+      const sameName = !sameFile ? rows.find(r => r.file_name && r.file_name === fileName) : null;
+      return { sameFile: sameFile || null, sameName: sameName || null, unavailable: false };
+    } catch (err) {
+      console.error('findPriorImports', err);
+      return { sameFile: null, sameName: null, unavailable: true };
+    }
+  }
+
+  /** Línea "¿es nuevo?" del diagnóstico: mismo fichero ya importado > sin cambios respecto al
+   *  maestro > mismo nombre con otro contenido > nuevo. Devuelve { check, duplicate }. */
+  function noveltyCheck(prior, unchanged, hash) {
+    const when = (row) => fmtLongDate(row.tariff_date || (row.imported_at || '').slice(0, 10));
+    if (prior.sameFile) {
+      return { duplicate: true, check: { status: 'warn', title: `Este mismo fichero ya se importó el ${when(prior.sameFile)}`,
+        detail: 'Es idéntico (mismo contenido). Importarlo otra vez no cambiaría nada.' } };
+    }
+    if (unchanged) {
+      return { duplicate: true, check: { status: 'warn', title: 'Sin cambios: todo lo que trae ya está en el maestro con el mismo precio',
+        detail: 'No aportaría nada nuevo.' + (prior.sameName ? ` Hay una importación con este nombre del ${when(prior.sameName)}.` : '') } };
+    }
+    if (prior.sameName) {
+      return { duplicate: false, check: { status: 'info', title: `Hay una importación con este mismo nombre (${when(prior.sameName)}), pero el contenido es distinto`,
+        detail: 'Parece una versión actualizada del mismo fichero.' } };
+    }
+    return { duplicate: false, check: { status: 'ok', title: 'Es nuevo: no se había importado antes',
+      detail: prior.unavailable ? 'No se pudo consultar el histórico; solo se ha comparado con el maestro.' : (hash ? '' : 'No se pudo calcular la huella del fichero; solo se ha comparado con el maestro.') } };
+  }
+
+  function fmtLongDate(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '—');
+  }
+
+  /** Fase 1 para el fichero de triple-neto de AD Parts. */
+  async function analyzeTriple(ctx) {
+    const { view, checks, workbook, hash, file, brandId } = ctx;
+    const brand = findBrand(brandId);
+    let parsed;
+    try { parsed = AdPartsTripleNeto.parse(workbook); } catch (err) {
+      checks.push({ status: 'err', title: 'No se ha entendido el fichero de triple-neto', detail: err.message });
+      return { view };
+    }
+    checks.push({ status: 'ok', title: 'Formato reconocido: triple-neto de AD Parts', detail: `Hoja «${parsed.sheetUsed}», mes ${parsed.monthLabel}.` });
+    const existing = await MasterDB.getByBrand(brandId, null);
+    const rowByRef = new Map(existing.map(r => [r.ref, r]));
+    const matched = [], unmatchedRefs = [];
+    for (const row of parsed.rows) {
+      const ex = rowByRef.get(row.ref);
+      if (!ex) { unmatchedRefs.push(row.ref); continue; }
+      matched.push({ row, gama: ex.gama, prev: ex.costTripleNeto });
+    }
+    const check = ImportCheck.validateTripleNeto(parsed, { matched: matched.length, unmatched: unmatchedRefs.length, unmatchedRefs });
+    if (!check.ok) {
+      check.errors.forEach(e => checks.push({ status: 'err', title: 'El fichero no se ha entendido por completo', detail: e.message }));
+      return { view };
+    }
+    checks.push({ status: 'ok', title: `Completo: ${parsed.rows.length} referencias leídas`, detail: 'Ninguna fila a medias.' });
+    const tariffDate = todayLocalISO();
+    const summary = ImportCheck.summarizeTripleNeto({ brand, parsed, fileName: file.name, fileHash: hash, tariffDate, matched, unmatchedRefs, check });
+    const prior = await findPriorImports(brandId, hash, file.name);
+    const nov = noveltyCheck(prior, ImportCheck.tripleUnchanged(matched), hash);
+    checks.push(nov.check);
+    view.summary = summary;
+    view.canImport = true;
+    view.duplicate = nov.duplicate;
+    view.confirmLabel = nov.duplicate ? 'Importar de todos modos' : 'Importar';
+    const commit = async () => {
+      const byGama = new Map();
+      for (const m of matched) {
+        if (!byGama.has(m.gama)) byGama.set(m.gama, []);
+        byGama.get(m.gama).push(m.row);
+      }
+      for (const [gama, rows] of byGama) await MasterDB.putRows(brandId, gama, rows, 'factura');
+      $('loadStatus').innerHTML = `<small class="muted">✓ Triple-neto (<strong>${escapeHtml(String(parsed.monthLabel))}</strong>): ` +
+        `<strong>${matched.length}</strong> referencias actualizadas` +
+        (unmatchedRefs.length ? `, <strong>${unmatchedRefs.length}</strong> sin emparejar (todavía sin importar con su tarifa de factura).` : '.') + `</small>`;
+      recordInHistory(summary);
+      ImportSummary.open(summary, { justImported: true });
+    };
+    return { view, commit };
+  }
+
+  /** Fase 1: analiza el fichero sin guardar nada. Devuelve { view, commit? } — `commit` solo
+   *  existe si el fichero se puede importar. */
+  async function analyzeFile(file, targetBrandId) {
+    const targetBrand = findBrand(targetBrandId);
+    const checks = [];
+    const view = { fileName: file.name, brandLabel: targetBrand ? targetBrand.label : '', checks, summary: null, canImport: false, duplicate: false };
+
+    if (file.size > MAX_BYTES) {
+      checks.push({ status: 'err', title: 'El fichero es demasiado grande para ser una tarifa', detail: `${(file.size / 1048576).toFixed(0)} MB.` });
+      return { view };
+    }
+    const buf = await file.arrayBuffer();
+    const sniff = ImportCheck.sniffFile(buf, file.name);
+    if (sniff.type !== 'excel') {
+      checks.push({ status: 'err', title: 'No es un fichero Excel', detail: sniff.label + ' Arrastra el Excel (.xlsx o .xls) que envía el proveedor.' });
+      return { view };
+    }
+    let workbook;
+    try { workbook = XLSX.read(buf, { type: 'array' }); } catch (err) {
+      checks.push({ status: 'err', title: 'No se puede abrir el Excel', detail: 'Está dañado o protegido con contraseña.' });
+      return { view };
+    }
+    checks.push({ status: 'ok', title: 'Es un fichero Excel', detail: `${sniff.label}, ${workbook.SheetNames.length} hoja${workbook.SheetNames.length === 1 ? '' : 's'}.` });
+    const hash = await ImportCheck.sha256(buf);
+
+    // AD Parts manda el triple-neto aparte, sin tarifa completa: se desvía antes de los perfiles.
+    if (targetBrandId === 'ad_parts_aceite' && AdPartsTripleNeto.detect(workbook)) {
+      return analyzeTriple({ view, checks, workbook, hash, file, brandId: targetBrandId });
+    }
+
+    let result;
+    try { result = ExcelReader.read(buf, file.name); } catch (err) {
+      checks.push({ status: 'err', title: 'No se reconoce el formato de la tarifa', detail: err.message });
+      return { view };
+    }
+    const brand = findBrand(result.id) || targetBrand;
+    view.brandLabel = brand ? brand.label : result.supplier;
+    checks.push({ status: 'ok', title: `Formato reconocido: ${result.supplier}`, detail: result.sheetUsed ? `Hoja «${result.sheetUsed}».` : '' });
+    if (result.id && result.id !== targetBrandId) {
+      checks.push({ status: 'warn', title: `Parece de ${brand ? brand.label : result.supplier}, no de ${targetBrand ? targetBrand.label : targetBrandId}`,
+        detail: `Lo soltaste en la tarjeta de ${targetBrand ? targetBrand.label : targetBrandId}. Si lo importas, se guardará como ${brand ? brand.label : result.supplier}.` });
+    }
+
+    // Comprobación todo-o-nada (ADR 0102).
+    const check = ImportCheck.validateTariff(result, brand);
+    if (!check.ok) {
+      check.errors.forEach(e => checks.push({ status: 'err', title: 'El fichero no se ha entendido por completo', detail: e.message + (e.refs && e.refs.length ? ` (${e.refs.slice(0, 5).join(', ')}${e.refs.length > 5 ? '…' : ''})` : '') }));
+      return { view };
+    }
+    const cov = check.stats.coverage;
+    checks.push({ status: 'ok', title: `Completo: ${result.rows.length} referencias leídas, ninguna fila a medias`,
+      detail: cov ? `Cobertura ${Math.round(Math.min(1, cov.read / cov.candidates) * 100)} % de las filas de la hoja.` : '' });
+
+    // Lo anterior hay que leerlo ANTES de importar (después ya estaría pisado).
+    const gamas = (result.gamas && result.gamas.length) ? result.gamas : ['default'];
+    const tariffDate = todayLocalISO();
+    const previousByGama = await collectPrevious(brand, gamas, tariffDate);
+    const pendingValidation = result.rows.filter(r => !MasterCache.isInvalid(result.id, r.ref) && !MasterCache.get(result.id, r.ref)
+      && !(r._aliasOf && MasterCache.get(result.id, r._aliasOf))).length;
+    const invalidSkipped = result.rows.filter(r => MasterCache.isInvalid(result.id, r.ref)).length;
+    const summary = ImportCheck.summarizeTariff({
+      brand, result, fileName: file.name, fileHash: hash, tariffDate, previousByGama,
+      rebrandPairs: RebrandMap.load(result.id), pendingValidation, invalidSkipped, check
+    });
+
+    const master = (await MasterDB.getByBrand(brand.id, null)).filter(r => gamas.includes(r.gama));
+    const prior = await findPriorImports(brand.id, hash, file.name);
+    const nov = noveltyCheck(prior, ImportCheck.tariffUnchanged(result.rows.filter(r => !MasterCache.isInvalid(result.id, r.ref)), master), hash);
+    checks.push(nov.check);
+
+    view.summary = summary;
+    view.canImport = true;
+    view.duplicate = nov.duplicate;
+    view.confirmLabel = nov.duplicate ? 'Importar de todos modos' : 'Importar';
+
+    // Fase 2: solo si se confirma.
+    const commit = async () => {
+      $('loadStatus').innerHTML = `<small class="muted">✓ <strong>${result.rows.length}</strong> referencias cargadas de <strong>${escapeHtml(result.supplier)}</strong> (hoja <code>${escapeHtml(result.sheetUsed)}</code>).</small>`;
+      persistToMaster(result.id, gamas, result.rows, tariffDate);
+      LoadedTariff.set({ supplier: result.supplier, supplierId: result.id, gamas, allRows: result.rows, tariffDate, sheetUsed: result.sheetUsed });
+      recordInHistory(summary);
+      ImportSummary.open(summary, { justImported: true, goToTarifas: true, onGoToTarifas: () => Router.show('tarifas') });
+    };
+    return { view, commit };
+  }
+
+  /** Suelta/elige un fichero en la tarjeta de una marca: fase 1 (análisis) y, si se confirma, fase 2. */
   function handleBrandFiles(files, brandId) {
     if (!files || files.length === 0) return;
     const file = files[0];
-    const targetBrand = findBrand(brandId);
     $('loadStatus').classList.remove('hidden');
-    $('loadStatus').innerHTML = `<small class="muted">Leyendo <strong>${escapeHtml(file.name)}</strong>…</small>`;
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const fail = (err, errors) => {
-        console.error(err);
-        const list = errors || [{ message: err.message }];
-        $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(list[0].message)} No se ha importado nada.</small>`;
-        ImportSummary.openError({ fileName: file.name, brandLabel: targetBrand ? targetBrand.label : '', errors: list, warnings: [] });
-      };
-      try {
-        // AD Parts manda el triple-neto en un fichero aparte, sin tarifa completa
-        // (ver arriba) — se detecta y desvía ANTES del pipeline normal de perfiles.
-        if (brandId === 'ad_parts_aceite') {
-          const workbook = XLSX.read(e.target.result, { type: 'array' });
-          if (AdPartsTripleNeto.detect(workbook)) {
-            handleAdPartsTripleNeto(workbook, brandId, file.name).catch(err => fail(err));
-            return;
-          }
-        }
-        const result = ExcelReader.read(e.target.result, file.name);
-        if (result.id && result.id !== brandId) {
-          const detectedBrand = findBrand(result.id);
-          const detectedLabel = detectedBrand ? detectedBrand.label : result.supplier;
-          const targetLabel = targetBrand ? targetBrand.label : brandId;
-          const proceed = confirm(`El fichero parece ser de ${detectedLabel}, no de ${targetLabel}. ¿Continuar de todos modos?`);
-          if (!proceed) {
-            $('loadStatus').innerHTML = `<small class="muted">Importación cancelada.</small>`;
-            return;
-          }
-        }
-        const brand = findBrand(result.id) || targetBrand;
-
-        // Comprobación ANTES de guardar nada (ADR 0102): el fichero se entiende del todo o no
-        // se importa nada — así un formato "híbrido" no deja datos a medias.
-        const check = ImportCheck.validateTariff(result, brand);
-        if (!check.ok) {
-          $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ Importación cancelada: ${escapeHtml(check.errors[0].message)} No se ha importado nada.</small>`;
-          ImportSummary.openError({ fileName: file.name, brandLabel: brand ? brand.label : result.supplier, errors: check.errors, warnings: check.warnings });
-          return;
-        }
-
-        const gamas = (result.gamas && result.gamas.length) ? result.gamas : ['default'];
-        const tariffDate = todayLocalISO();
-        // Lo anterior hay que leerlo ANTES de persistir (después ya estaría pisado).
-        const previousByGama = await collectPrevious(brand, gamas, tariffDate);
-        const pendingValidation = result.rows.filter(r => !MasterCache.isInvalid(result.id, r.ref) && !MasterCache.get(result.id, r.ref)
-          && !(r._aliasOf && MasterCache.get(result.id, r._aliasOf))).length;
-        const invalidSkipped = result.rows.filter(r => MasterCache.isInvalid(result.id, r.ref)).length;
-        const summary = ImportCheck.summarizeTariff({
-          brand, result, fileName: file.name, tariffDate, previousByGama,
-          rebrandPairs: RebrandMap.load(result.id), pendingValidation, invalidSkipped, check
+    $('loadStatus').innerHTML = `<small class="muted">Analizando <strong>${escapeHtml(file.name)}</strong>…</small>`;
+    analyzeFile(file, brandId).then(({ view, commit }) => {
+      if (view.canImport && commit) {
+        $('loadStatus').innerHTML = `<small class="muted">Fichero analizado: <strong>${escapeHtml(file.name)}</strong>. Revisa el cuadro y confirma para importar.</small>`;
+        ImportSummary.openAnalysis(view, () => {
+          commit().catch(err => {
+            console.error(err);
+            $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(err.message)}</small>`;
+          });
         });
-
-        $('loadStatus').innerHTML = `<small class="muted">✓ <strong>${result.rows.length}</strong> referencias cargadas de <strong>${escapeHtml(result.supplier)}</strong> (hoja <code>${escapeHtml(result.sheetUsed)}</code>).</small>`;
-        persistToMaster(result.id, gamas, result.rows, tariffDate);
-        LoadedTariff.set({
-          supplier: result.supplier,
-          supplierId: result.id,
-          gamas,
-          allRows: result.rows,
-          tariffDate,
-          sheetUsed: result.sheetUsed
-        });
-        recordInHistory(summary);
-        // Antes saltaba directo a Tarifas; ahora primero el resumen, y desde él se salta.
-        ImportSummary.open(summary, { justImported: true, goToTarifas: true, onGoToTarifas: () => Router.show('tarifas') });
-      } catch (err) {
-        fail(err);
+      } else {
+        const why = view.checks.find(c => c.status === 'err');
+        $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(why ? why.title : 'No se puede importar')}. No se ha importado nada.</small>`;
+        ImportSummary.openAnalysis(view);
       }
-    };
-    reader.readAsArrayBuffer(file);
+    }).catch(err => {
+      console.error(err);
+      $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(err.message)} No se ha importado nada.</small>`;
+      ImportSummary.openAnalysis({ fileName: file.name, brandLabel: '', checks: [{ status: 'err', title: 'No se ha podido analizar el fichero', detail: err.message }], summary: null, canImport: false });
+    });
   }
 
   /** Zona central: reservada solo para el Excel de cruce de rebranding (SIRDI antigua ↔

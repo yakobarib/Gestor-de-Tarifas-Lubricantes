@@ -24,10 +24,14 @@ const ScreenHelp = (() => {
         ya había.</li>
         <li>Cada tarjeta muestra cuántas referencias tiene y la fecha de la última
         importación.</li>
-        <li>Antes de guardar nada, la app comprueba que ha entendido el fichero entero
-        (referencias y precios completos, gamas conocidas, ninguna fila a medias). Si algo
-        no cuadra, sale un cuadro rojo con el motivo y <strong>no se importa nada</strong>.</li>
-        <li>Si el fichero es correcto, sale un <strong>resumen de la importación</strong>:
+        <li>La importación es <strong>en dos fases</strong>: al soltar el fichero se analiza
+        sin guardar nada y sale "Revisar antes de importar", con un diagnóstico: si es un Excel
+        válido (una foto o un PDF se rechazan), si se reconoce el formato, si está completo
+        (referencias y precios completos, gamas conocidas, ninguna fila a medias) y si es
+        nuevo o ya se importó (mismo contenido aunque cambie el nombre, o sin cambios respecto
+        al maestro). Si algo no cuadra, <strong>no se puede importar</strong>; si no, pulsas
+        "Importar" para guardarlo (o "Cancelar" y no pasa nada).</li>
+        <li>Antes de confirmar y al terminar sale un <strong>resumen de la importación</strong>:
         referencias leídas, nuevas, estables y desaparecidas, cuántas suben y cuántas bajan
         de precio (con la variación media), a cuántas familias pertenecen, y avisos (por
         ejemplo, referencias sin descripción verificada). Desde ahí puedes pasar a Tarifas.</li>

@@ -760,7 +760,7 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 /* Resumen / error / histórico de importaciones (ver ADR 0102). Ventanas creadas por
    js/screens/import-summary.js. Z-index por encima del modal base: el resumen se abre
    también desde el histórico y no debe quedar detrás. */
-#modalImportSummary, #modalImportError { z-index: 120; }
+#modalImportSummary, #modalImportError, #modalImportAnalysis { z-index: 120; }
 #modalImportHistory { z-index: 110; }
 .import-modal { max-width: 760px; width: min(760px, 96vw); max-height: 88vh; }
 .import-modal.import-modal-wide { max-width: 1100px; width: min(1100px, 96vw); }
@@ -804,3 +804,16 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 }
 .kpi.kpi-up .value small, .kpi.kpi-down .value small { margin-left: 0.4rem; }
 .field-action button { white-space: nowrap; }
+.import-checks { list-style: none; margin: 0.4rem 0 0.6rem; padding: 0; max-height: none; }
+.import-check { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.4rem 0.2rem; border-bottom: 1px solid var(--pico-card-border-color); font-size: 0.86rem; }
+.import-check:last-child { border-bottom: 0; }
+.import-check-icon { flex: 0 0 1.4rem; height: 1.4rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; margin-top: 0.05rem; }
+.import-check-ok .import-check-icon { background: #e8f5e8; color: #2d7a2d; }
+.import-check-warn .import-check-icon { background: #fff3cd; color: #8a6200; }
+.import-check-err .import-check-icon { background: #fdeaea; color: #b04040; }
+.import-check-info .import-check-icon { background: #dbeafe; color: #1a6bcf; }
+.import-check-detail { color: var(--pico-muted-color); font-size: 0.8rem; }
+:root[data-theme="dark"] .import-check-ok .import-check-icon { background: rgba(60,170,80,0.2); color: #8fd49a; }
+:root[data-theme="dark"] .import-check-warn .import-check-icon { background: rgba(240,189,0,0.2); color: #f0d070; }
+:root[data-theme="dark"] .import-check-err .import-check-icon { background: rgba(220,70,70,0.22); color: #f19a9a; }
+:root[data-theme="dark"] .import-check-info .import-check-icon { background: rgba(60,130,230,0.22); color: #93c5fd; }

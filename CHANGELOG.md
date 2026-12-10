@@ -2,6 +2,18 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.69] — 2026-12-10
+
+### Añadido
+- Importación en dos fases: al soltar un fichero se analiza sin guardar nada y sale un cuadro "Revisar antes
+  de importar" con: si es un Excel válido (una foto, un PDF o un Word se rechazan), si se reconoce el formato,
+  si está completo, si es nuevo o ya se importó (mismo contenido, aunque cambie el nombre, o sin cambios
+  respecto al maestro) y lo que se importaría. Solo se guarda al pulsar "Importar". Ver ADR 0103.
+
+### Cambiado
+- El aviso "El fichero parece ser de X, no de Y" pasa de ventana del navegador a una línea del cuadro.
+- Cada importación guarda la huella (SHA-256) del fichero en el histórico para reconocerlo después.
+
 ## [v1.0.68] — 2026-12-09
 
 ### Añadido

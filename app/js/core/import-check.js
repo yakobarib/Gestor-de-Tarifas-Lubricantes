@@ -234,6 +234,7 @@ const ImportCheck = (() => {
       brandLabel: brand ? brand.label : result.supplier,
       tariffDate: ctx.tariffDate,
       fileName: ctx.fileName || null,
+      fileHash: ctx.fileHash || null,
       profileId: result.id,
       sheetUsed: result.sheetUsed || null,
       referenceLabel,
@@ -281,6 +282,7 @@ const ImportCheck = (() => {
       brandLabel: brand.label,
       tariffDate: ctx.tariffDate,
       fileName: ctx.fileName || null,
+      fileHash: ctx.fileHash || null,
       profileId: 'ad-parts-triple-neto',
       sheetUsed: parsed.sheetUsed || null,
       monthLabel: parsed.monthLabel || null,
@@ -305,5 +307,55 @@ const ImportCheck = (() => {
     };
   }
 
-  return { validateTariff, validateTripleNeto, summarizeTariff, summarizeTripleNeto, previousFromMaster, countCandidateRows, MAX_LIST };
+  /* ------------------------------------------------------------------------------------
+     Fase 1 de la importación en dos pasos (ADR 0103): ¿qué es este fichero y es nuevo?
+     ------------------------------------------------------------------------------------ */
+
+  /** Qué tipo de fichero es, mirando sus primeros bytes (no la extensión, que se puede
+   *  cambiar). `type`: 'excel' | 'image' | 'pdf' | 'text' | 'other'. */
+  function sniffFile(buffer, fileName) {
+    const b = new Uint8Array(buffer, 0, Math.min(8, buffer.byteLength));
+    const is = (...sig) => sig.every((v, i) => b[i] === v);
+    const ext = (String(fileName || '').split('.').pop() || '').toLowerCase();
+    if (!b.length) return { type: 'other', label: 'El fichero está vacío.' };
+    if (is(0x50, 0x4B, 0x03, 0x04)) {
+      // Cualquier .xlsx/.docx/.pptx/.zip empieza igual: se distingue por la extensión.
+      if (['xlsx', 'xlsm', 'xltx'].includes(ext)) return { type: 'excel', label: 'Excel (.' + ext + ')' };
+      return { type: 'other', label: ext === 'docx' ? 'Es un documento de Word, no un Excel.' : ext === 'pptx' ? 'Es una presentación de PowerPoint, no un Excel.' : 'Es un fichero comprimido (.' + ext + '), no un Excel.' };
+    }
+    if (is(0xD0, 0xCF, 0x11, 0xE0)) return ['xls', 'xlt'].includes(ext) ? { type: 'excel', label: 'Excel antiguo (.xls)' } : { type: 'other', label: 'Es un documento de Office antiguo (.' + ext + '), no un Excel.' };
+    if (is(0x89, 0x50, 0x4E, 0x47)) return { type: 'image', label: 'Es una imagen (PNG), no un Excel.' };
+    if (is(0xFF, 0xD8, 0xFF)) return { type: 'image', label: 'Es una imagen (JPG), no un Excel.' };
+    if (is(0x47, 0x49, 0x46, 0x38)) return { type: 'image', label: 'Es una imagen (GIF), no un Excel.' };
+    if (is(0x25, 0x50, 0x44, 0x46)) return { type: 'pdf', label: 'Es un PDF, no un Excel.' };
+    if (['csv', 'txt', 'tsv'].includes(ext)) return { type: 'text', label: 'Es un fichero de texto (.' + ext + '), no un Excel. Guárdalo como .xlsx.' };
+    return { type: 'other', label: 'No es un Excel' + (ext ? ' (.' + ext + ')' : '') + '.' };
+  }
+
+  /** Huella SHA-256 del contenido (hex), para saber si ESTE fichero exacto ya se importó.
+   *  null si el navegador no ofrece `crypto.subtle` (solo en HTTPS/localhost). */
+  async function sha256(buffer) {
+    try {
+      if (!globalThis.crypto || !globalThis.crypto.subtle) return null;
+      const d = await globalThis.crypto.subtle.digest('SHA-256', buffer);
+      return Array.from(new Uint8Array(d)).map(x => x.toString(16).padStart(2, '0')).join('');
+    } catch { return null; }
+  }
+
+  /** ¿Todo lo que trae la tarifa ya está en el maestro con el mismo precio? (nada que importar) */
+  function tariffUnchanged(rows, masterRows) {
+    if (!rows.length) return false;
+    const m = new Map(masterRows.map(r => [`${r.gama}|${r.ref}`, r]));
+    return rows.every(r => {
+      const e = m.get(`${r.gama}|${r.ref}`);
+      return e && isNum(e.costFactura) && isNum(r.costPerPack) && Math.abs(e.costFactura - r.costPerPack) < 0.0005;
+    });
+  }
+
+  /** Igual para el triple-neto: todas las referencias emparejadas ya tienen ese mismo coste. */
+  function tripleUnchanged(matched) {
+    return matched.length > 0 && matched.every(m => isNum(m.prev) && Math.abs(m.prev - m.row.costTripleNeto) < 0.0005);
+  }
+
+  return { validateTariff, validateTripleNeto, summarizeTariff, summarizeTripleNeto, previousFromMaster, countCandidateRows, sniffFile, sha256, tariffUnchanged, tripleUnchanged, MAX_LIST };
 })();
