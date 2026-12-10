@@ -2,6 +2,20 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.70] — 2026-12-10
+
+### Añadido
+- La importación en dos fases (cuadro "Revisar antes de importar") se extiende a la zona central de
+  rebranding (cruce antigua → nueva: valida columnas, detecta antiguas con varias nuevas, compara con el
+  cruce guardado) y a los Excel de equivalencias (todo o nada, compara con lo cargado, avisa de categorías
+  que quedarían sin cargar).
+- Ajustes → Tipo de letra: "Moderna" (Inter, por defecto) o "Clásica" (la de sistema de antes), como en
+  Gestor de Rapels y Puntos. Los tres tamaños de letra ya existentes se mantienen.
+
+### Cambiado
+- El resumen de una importación ya no lista todas las referencias como "nuevas" cuando no hay tarifa
+  anterior (primera importación de la marca): basta el contador.
+
 ## [v1.0.69] — 2026-12-10
 
 ### Añadido

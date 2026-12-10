@@ -30,6 +30,10 @@ function setupHeaderActions() {
       const btn = e.target.closest('button[data-size]');
       if (btn) FontSize.set(btn.dataset.size);
     });
+    document.getElementById('settingsFontFamily').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-family]');
+      if (btn) FontFamily.set(btn.dataset.family);
+    });
   }
 
   if (typeof RulesAuthor !== 'undefined') RulesAuthor.init();
@@ -48,6 +52,7 @@ function setupHeaderActions() {
 document.addEventListener('DOMContentLoaded', async () => {
   Theme.init();
   FontSize.init();
+  FontFamily.init();
   // Las tarjetas de Importación solo leen metadatos locales (localStorage) — se pintan ya,
   // sin esperar a la sesión ni a las ~6 llamadas de red del arranque; antes aparecían al
   // final, mucho después de las zonas estáticas de rebranding y equivalencias (ADR 0089).

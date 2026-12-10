@@ -146,7 +146,9 @@ const ImportSummary = (() => {
     const trunc = !!s.truncated;
     const newTitle = isTriple ? 'Referencias sin triple-neto anterior' : 'Referencias nuevas';
     const details = [
-      detailBlock(newTitle, c.new, s.newRefs, [COL_REF, COL_DESC, COL_COST], null, trunc),
+      // Si todo es nuevo (primera importación de la marca, sin tarifa anterior) listar todas las
+      // referencias no aporta nada: basta el contador.
+      (!s.hasPrevious || (t.rows && c.new >= t.rows)) ? '' : detailBlock(newTitle, c.new, s.newRefs, [COL_REF, COL_DESC, COL_COST], null, trunc),
       isTriple ? '' : detailBlock('Referencias desaparecidas', c.disappeared, s.disappearedRefs, [COL_REF, COL_DESC, COL_COST], 'Estaban en la tarifa anterior y no vienen en esta. Siguen guardadas en el maestro.', trunc),
       detailBlock('Mayores subidas', c.up, s.topUp, COL_CHANGE, null, trunc),
       detailBlock('Mayores bajadas', c.down, s.topDown, COL_CHANGE, null, trunc),

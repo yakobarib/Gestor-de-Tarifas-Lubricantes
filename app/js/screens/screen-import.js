@@ -331,31 +331,105 @@ const ScreenImport = (() => {
     return { view, commit };
   }
 
-  /** Suelta/elige un fichero en la tarjeta de una marca: fase 1 (análisis) y, si se confirma, fase 2. */
-  function handleBrandFiles(files, brandId) {
-    if (!files || files.length === 0) return;
-    const file = files[0];
-    $('loadStatus').classList.remove('hidden');
-    $('loadStatus').innerHTML = `<small class="muted">Analizando <strong>${escapeHtml(file.name)}</strong>…</small>`;
-    analyzeFile(file, brandId).then(({ view, commit }) => {
+  /** Fase 1 + cuadro de confirmación + fase 2, común a todas las zonas de carga.
+   *  `analyze` devuelve { view, commit? }; `statusEl` es donde se deja el estado en pantalla. */
+  function runTwoPhase(statusEl, fileLabel, analyze) {
+    statusEl.classList.remove('hidden');
+    statusEl.innerHTML = `<small class="muted">Analizando <strong>${escapeHtml(fileLabel)}</strong>…</small>`;
+    analyze().then(({ view, commit }) => {
       if (view.canImport && commit) {
-        $('loadStatus').innerHTML = `<small class="muted">Fichero analizado: <strong>${escapeHtml(file.name)}</strong>. Revisa el cuadro y confirma para importar.</small>`;
+        statusEl.innerHTML = `<small class="muted">Fichero analizado: <strong>${escapeHtml(fileLabel)}</strong>. Revisa el cuadro y confirma para importar.</small>`;
         ImportSummary.openAnalysis(view, () => {
-          commit().catch(err => {
+          Promise.resolve().then(commit).catch(err => {
             console.error(err);
-            $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(err.message)}</small>`;
+            statusEl.innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(err.message)}</small>`;
           });
         });
       } else {
         const why = view.checks.find(c => c.status === 'err');
-        $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(why ? why.title : 'No se puede importar')}. No se ha importado nada.</small>`;
+        statusEl.innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(why ? why.title : 'No se puede importar')}. No se ha importado nada.</small>`;
         ImportSummary.openAnalysis(view);
       }
     }).catch(err => {
       console.error(err);
-      $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(err.message)} No se ha importado nada.</small>`;
-      ImportSummary.openAnalysis({ fileName: file.name, brandLabel: '', checks: [{ status: 'err', title: 'No se ha podido analizar el fichero', detail: err.message }], summary: null, canImport: false });
+      statusEl.innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(err.message)} No se ha importado nada.</small>`;
+      ImportSummary.openAnalysis({ fileName: fileLabel, brandLabel: '', checks: [{ status: 'err', title: 'No se ha podido analizar el fichero', detail: err.message }], summary: null, canImport: false });
     });
+  }
+
+  /** Comprobaciones comunes (tamaño, tipo real, apertura) de un Excel de apoyo. Devuelve el
+   *  workbook o null (con el error ya anotado en `checks`). */
+  async function readExcelChecked(file, checks, prefix) {
+    const p = prefix || '';
+    if (file.size > MAX_BYTES) {
+      checks.push({ status: 'err', title: `${p}El fichero es demasiado grande`, detail: `${(file.size / 1048576).toFixed(0)} MB.` });
+      return null;
+    }
+    const buf = await file.arrayBuffer();
+    const sniff = ImportCheck.sniffFile(buf, file.name);
+    if (sniff.type !== 'excel') {
+      checks.push({ status: 'err', title: `${p}No es un fichero Excel`, detail: sniff.label + ' Arrastra un Excel (.xlsx o .xls).' });
+      return null;
+    }
+    try {
+      const wb = XLSX.read(buf, { type: 'array' });
+      if (!p) checks.push({ status: 'ok', title: 'Es un fichero Excel', detail: `${sniff.label}, ${wb.SheetNames.length} hoja${wb.SheetNames.length === 1 ? '' : 's'}.` });
+      return wb;
+    } catch (err) {
+      checks.push({ status: 'err', title: `${p}No se puede abrir el Excel`, detail: 'Está dañado o protegido con contraseña.' });
+      return null;
+    }
+  }
+
+  /** Cruce de rebranding: valida, compara con el cruce ya guardado y devuelve { view, commit? }. */
+  async function analyzeRebrand(file) {
+    const checks = [];
+    const view = { fileName: file.name, brandLabel: 'Cruce de rebranding', checks, summary: null, canImport: false, duplicate: false };
+    const wb = await readExcelChecked(file, checks);
+    if (!wb) return { view };
+    const bySupplier = RebrandMap.readRebrandExcel(wb, null);
+    const brands = Object.keys(bySupplier);
+    if (!brands.length) {
+      checks.push({ status: 'err', title: 'No se reconoce como cruce de rebranding',
+        detail: 'Hacen falta columnas de referencia antigua y nueva (y, si hay varias marcas, una columna MARCA). Para una tarifa de proveedor usa la tarjeta de su marca.' });
+      return { view };
+    }
+    let blocked = false, allSame = true;
+    for (const b of brands) {
+      const pairs = bySupplier[b];
+      const label = b === 'desconocida' ? 'Sin marca (columna MARCA ausente)' : b;
+      const conflicts = new Map();
+      for (const p of pairs) {
+        if (!conflicts.has(p.oldRef)) conflicts.set(p.oldRef, new Set());
+        conflicts.get(p.oldRef).add(p.newRef);
+      }
+      const bad = [...conflicts.entries()].filter(([, s]) => s.size > 1).map(([o]) => o);
+      const same = pairs.filter(p => p.oldRef === p.newRef).length;
+      if (bad.length) {
+        blocked = true;
+        checks.push({ status: 'err', title: `${label}: la misma referencia antigua apunta a varias nuevas`, detail: `${bad.length} caso${bad.length === 1 ? '' : 's'} (${bad.slice(0, 5).join(', ')}${bad.length > 5 ? '…' : ''}). No se importa nada.` });
+        continue;
+      }
+      const existing = RebrandMap.load(b) || [];
+      const key = (p) => `${p.oldRef}→${p.newRef}`;
+      const existingKeys = new Set(existing.map(key));
+      const incomingKeys = new Set(pairs.map(key));
+      const added = pairs.filter(p => !existingKeys.has(key(p))).length;
+      const removed = existing.filter(p => !incomingKeys.has(key(p))).length;
+      if (added || removed) allSame = false;
+      checks.push({ status: same ? 'warn' : 'ok', title: `${label}: ${pairs.length} cruces leídos`,
+        detail: (existing.length
+          ? `Frente al cruce guardado: ${added} nuevos, ${pairs.length - added} sin cambios${removed ? `, ${removed} del cruce actual que no vienen (se perderían al sustituirlo)` : ''}.`
+          : 'Todavía no había cruce guardado para esta marca.') + (same ? ` ${same} filas tienen la referencia antigua igual a la nueva.` : '') });
+    }
+    if (blocked) return { view };
+    const total = brands.reduce((n, b) => n + bySupplier[b].length, 0);
+    if (allSame) checks.push({ status: 'warn', title: 'Parece ya cargado', detail: 'Todos los cruces coinciden con los que ya hay guardados.' });
+    else checks.push({ status: 'ok', title: 'Es nuevo o cambia algo', detail: `${total} cruces en ${brands.length} marca${brands.length === 1 ? '' : 's'}.` });
+    view.canImport = true;
+    view.duplicate = allSame;
+    view.confirmLabel = allSame ? 'Cargar de todos modos' : 'Cargar cruce';
+    return { view, commit: () => applyRebrandMap(bySupplier, file.name) };
   }
 
   /** Zona central: reservada solo para el Excel de cruce de rebranding (SIRDI antigua ↔
@@ -364,24 +438,7 @@ const ScreenImport = (() => {
   function handleFiles(files) {
     if (!files || files.length === 0) return;
     const file = files[0];
-    $('loadStatus').classList.remove('hidden');
-    $('loadStatus').innerHTML = `<small class="muted">Leyendo <strong>${escapeHtml(file.name)}</strong>…</small>`;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const testWb = XLSX.read(e.target.result, { type: 'array' });
-        const bySupplier = RebrandMap.readRebrandExcel(testWb, null);
-        if (Object.keys(bySupplier).length) {
-          applyRebrandMap(bySupplier, file.name);
-        } else {
-          $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ No se han encontrado columnas de cruce de rebranding reconocibles en <strong>${escapeHtml(file.name)}</strong>. Para cargar una tarifa de proveedor, usa la zona de la tarjeta de esa marca.</small>`;
-        }
-      } catch (err) {
-        console.error(err);
-        $('loadStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(err.message)}</small>`;
-      }
-    };
-    reader.readAsArrayBuffer(file);
+    runTwoPhase($('loadStatus'), file.name, () => analyzeRebrand(file));
   }
 
   function setupDropZone() {
@@ -413,22 +470,61 @@ const ScreenImport = (() => {
     }
   }
 
-  async function handleEquivFiles(files) {
-    if (!files || !files.length) return;
-    $('equivStatus').innerHTML = '<small class="muted">Leyendo ficheros de equivalencias…</small>';
-    try {
-      const categories = [];
-      for (const file of files) {
-        const buf = await file.arrayBuffer();
-        const workbook = XLSX.read(buf, { type: 'array' });
-        categories.push(EquivalenceReader.readKnownFile(file.name, workbook));
+  const EQUIV_LABELS = {
+    vehiculo_ligero: 'Vehículo ligero', vehiculo_pesado: 'Vehículo pesado', vehiculo_agricola: 'Vehículo agrícola',
+    vehiculo_electrico: 'Vehículo eléctrico', transmision: 'Transmisión', hidraulicos: 'Hidráulicos', grasas: 'Grasas'
+  };
+
+  /** Equivalencias: analiza todos los ficheros soltados (todo o nada) y compara con lo cargado. */
+  async function analyzeEquiv(files) {
+    const checks = [];
+    const names = Array.from(files).map(f => f.name);
+    const view = { fileName: names.length === 1 ? names[0] : `${names.length} ficheros`, brandLabel: 'Equivalencias entre marcas', checks, summary: null, canImport: false, duplicate: false };
+    const current = EquivalenceIndex.isLoaded() ? EquivalenceIndex.load().groups : [];
+    const categories = [];
+    let failed = false, allSame = true;
+    for (const file of files) {
+      const prefix = files.length > 1 ? `${file.name}: ` : '';
+      const wb = await readExcelChecked(file, checks, prefix);
+      if (!wb) { failed = true; continue; }
+      let cat;
+      try { cat = EquivalenceReader.readKnownFile(file.name, wb); } catch (err) {
+        checks.push({ status: 'err', title: `${prefix}No se ha entendido el formato`, detail: err.message });
+        failed = true; continue;
       }
-      EquivalenceIndex.build(categories);
-      renderEquivStatus();
-    } catch (err) {
-      console.error(err);
-      $('equivStatus').innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(err.message)}</small>`;
+      const n = (cat.groups || []).length;
+      if (!n) {
+        checks.push({ status: 'err', title: `${prefix}No se ha leído ningún grupo de equivalencias`, detail: 'Comprueba que es el Excel de equivalencias correcto (columna GAMA, columnas de marca).' });
+        failed = true; continue;
+      }
+      const label = EQUIV_LABELS[cat.category] || cat.category;
+      if (cat.category === 'desconocida') {
+        checks.push({ status: 'warn', title: `${prefix}No reconozco la categoría por el nombre del fichero`, detail: 'Se cargaría como «desconocida». Los ficheros habituales se llaman «Equivalencias Vehículo ligero», «…Grasas», etc.' });
+      }
+      const before = current.filter(g => g.category === cat.category && (!cat.source || g.source === cat.source)).length;
+      if (before !== n) allSame = false;
+      const members = cat.groups.reduce((s, g) => s + g.members.length, 0);
+      checks.push({ status: 'ok', title: `${prefix}${label}: ${n} grupos de equivalencia leídos`,
+        detail: `${members} referencias de marca en total. ` + (before ? `Sustituye a los ${before} grupos que había cargados de esta categoría.` : 'Todavía no había nada cargado de esta categoría.') });
+      categories.push(cat);
     }
+    if (failed || !categories.length) return { view };
+    checks.push(allSame
+      ? { status: 'warn', title: 'Parece ya cargado', detail: 'El número de grupos coincide con lo que hay cargado.' }
+      : { status: 'ok', title: 'Es nuevo o cambia algo', detail: 'Hay diferencias con lo cargado actualmente.' });
+    const loaded = new Set(current.map(g => g.category));
+    categories.forEach(c => loaded.add(c.category));
+    const missing = Object.keys(EQUIV_LABELS).filter(k => !loaded.has(k));
+    if (missing.length) checks.push({ status: 'info', title: `Quedarían sin cargar ${missing.length} de las ${Object.keys(EQUIV_LABELS).length} categorías`, detail: missing.map(k => EQUIV_LABELS[k]).join(', ') + '. Si has cambiado cosas, conviene soltar todos los Excel juntos.' });
+    view.canImport = true;
+    view.duplicate = allSame;
+    view.confirmLabel = allSame ? 'Cargar de todos modos' : 'Cargar equivalencias';
+    return { view, commit: () => { EquivalenceIndex.build(categories); renderEquivStatus(); } };
+  }
+
+  function handleEquivFiles(files) {
+    if (!files || !files.length) return;
+    runTwoPhase($('equivStatus'), files.length === 1 ? files[0].name : `${files.length} ficheros`, () => analyzeEquiv(Array.from(files)));
   }
 
   /** Vía de escape para cuando se renombra/reestructura la categorización de los

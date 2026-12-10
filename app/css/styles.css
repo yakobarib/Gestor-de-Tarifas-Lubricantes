@@ -59,6 +59,13 @@
    "Mediano"/"Pequeño" reducen el `font-size` de <html>, que es la base de cualquier
    medida en `rem` de toda la hoja de estilos (comprobado: no hay ningún `font-size` en
    px), así que basta con esta única regla para escalar la app entera de golpe. */
+/* Tipo de letra (ver fontsize.js): "Moderna" (Inter, por defecto) o "Clásica" (la de sistema
+   que traía Pico, sin tocar nada). Mismo criterio que Gestor de Rapels y Puntos. */
+:root:not([data-font="clasica"]) {
+  --pico-font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pico-font-family-sans-serif: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+:root:not([data-font="clasica"]) body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
 :root[data-font-size="medium"] { font-size: 90%; }
 :root[data-font-size="small"] { font-size: 80%; }
 
