@@ -10,7 +10,7 @@
    escala de golpe cualquier texto de la app, sin tocar cada regla suelta.
 */
 const FontSize = (() => {
-  const KEY = 'fontSize'; // 'medium' | 'small' | ausente = 'large' (por defecto)
+  const KEY = 'fontSize'; // 'small' | 'large' | ausente = 'medium' (por defecto)
 
   function apply(size) {
     if (size === 'medium' || size === 'small') {
@@ -23,7 +23,7 @@ const FontSize = (() => {
 
   function current() {
     const stored = Storage.get(KEY, null);
-    return (stored === 'medium' || stored === 'small') ? stored : 'large';
+    return (stored === 'large' || stored === 'small') ? stored : 'medium';
   }
 
   function updateButtons() {
@@ -36,7 +36,7 @@ const FontSize = (() => {
   }
 
   function set(size) {
-    if (size === 'large') Storage.delete(KEY);
+    if (size === 'medium') Storage.delete(KEY);
     else Storage.set(KEY, size);
     apply(size);
   }

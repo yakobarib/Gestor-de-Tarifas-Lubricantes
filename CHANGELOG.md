@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.71] — 2026-12-11
+
+### Cambiado
+- Tamaño de letra por defecto: Mediano (antes Grande). Tipo de letra por defecto: Moderna. Quien ya eligió un tamaño distinto de Mediano lo conserva; quien no había elegido ninguno pasa a Mediano.
+
 ## [v1.0.70] — 2026-12-10
 
 ### Añadido
