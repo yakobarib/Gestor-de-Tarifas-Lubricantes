@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.74] — 2026-12-14
+
+### Corregido
+- Los ficheros .js y .css se cargan ahora con la versión en la dirección (`?v=1.0.74`), para que el navegador no use copias antiguas en caché al publicar una versión nueva (con la v1.0.73 algunos navegadores seguían ejecutando el JS roto de la v1.0.70-72). Al publicar una versión nueva hay que actualizar ese número en `app/index.html` (ver COMO-PUBLICAR.md).
+
 ## [v1.0.73] — 2026-12-14
 
 ### Corregido

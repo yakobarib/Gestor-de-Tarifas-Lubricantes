@@ -88,3 +88,7 @@ Gestor-de-Tarifas-Lubricantes/
 ## Datos sensibles
 
 El `.gitignore` **excluye automáticamente** las tarifas reales de proveedores. No aparecerán en el repo público. Los datos siguen en tu ordenador local (`TARIFAS ACTUALIZADAS/`, `EJEMPLOS TARIFAS/`, etc.).
+
+## Antes de publicar una versión nueva: número de caché
+
+En `app/index.html` todos los `<script src="js/...">` y la hoja `css/styles.css` llevan `?v=X.Y.Z`. Al subir de versión hay que cambiar ese número en todos (por ejemplo con `sed -i -E 's/\?v=[0-9.]+"/?v=X.Y.Z"/g' app/index.html`), junto con el texto de la barra lateral. Si no, algunos navegadores siguen ejecutando JavaScript antiguo.
