@@ -205,7 +205,7 @@ const ImportSummary = (() => {
   const CHECK_ICON = { ok: '✓', warn: '⚠', err: '✕', info: 'ℹ' };
 
   function checklistHtml(checks) {
-    return `<ul class="import-checks">${checks.map(c => `<li class="import-check import-check-${c.status}">
+    return `<ul class="import-checks">${checks.map(c => `<li class="import-check import-check-${c.status}${c.flash ? ' import-check-flash' : ''}">
       <span class="import-check-icon">${CHECK_ICON[c.status] || '•'}</span>
       <span><strong>${esc(c.title)}</strong>${c.detail ? `<br><span class="import-check-detail">${esc(c.detail)}</span>` : ''}</span></li>`).join('')}</ul>`;
   }

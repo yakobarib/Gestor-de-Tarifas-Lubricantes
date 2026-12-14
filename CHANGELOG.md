@@ -2,6 +2,14 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.76] — 2026-12-14
+
+### Corregido
+- Triple-neto de AD Parts: ya no se importan referencias con coste 0 o negativo (datos rotos del Excel) ni con un salto sospechoso (menos de la mitad o más del doble del triple-neto anterior). Se mantiene el valor anterior y el cuadro lo avisa con la lista. Antes un coste 0 o negativo se guardaba tal cual (le pasó a 3 referencias con la importación de noviembre).
+
+### Cambiado
+- El aviso de "este mismo fichero ya se importó" / "sin cambios" ahora llama la atención: texto en mayúsculas, recuadro naranja y parpadeo unos segundos.
+
 ## [v1.0.75] — 2026-12-14
 
 ### Cambiado

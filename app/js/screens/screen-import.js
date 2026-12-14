@@ -177,11 +177,11 @@ const ScreenImport = (() => {
   function noveltyCheck(prior, unchanged, hash) {
     const when = (row) => fmtLongDate(row.tariff_date || (row.imported_at || '').slice(0, 10));
     if (prior.sameFile) {
-      return { duplicate: true, check: { status: 'warn', title: `Este mismo fichero ya se importó el ${when(prior.sameFile)}`,
+      return { duplicate: true, check: { status: 'warn', flash: true, title: `⚠ ESTE MISMO FICHERO YA SE IMPORTÓ el ${when(prior.sameFile)}`,
         detail: 'Es idéntico (mismo contenido). Importarlo otra vez no cambiaría nada.' } };
     }
     if (unchanged) {
-      return { duplicate: true, check: { status: 'warn', title: 'Sin cambios: todo lo que trae ya está en el maestro con el mismo precio',
+      return { duplicate: true, check: { status: 'warn', flash: true, title: 'Sin cambios: todo lo que trae ya está en el maestro con el mismo precio',
         detail: 'No aportaría nada nuevo.' + (prior.sameName ? ` Hay una importación con este nombre del ${when(prior.sameName)}.` : '') } };
     }
     if (prior.sameName) {
@@ -210,10 +210,14 @@ const ScreenImport = (() => {
     step('leyendo el maestro local (triple-neto)');
     const existing = await MasterDB.getByBrand(brandId, null);
     const rowByRef = new Map(existing.map(r => [r.ref, r]));
-    const matched = [], unmatchedRefs = [];
+    const matched = [], unmatchedRefs = [], badCostRefs = [], suspectRefs = [];
     for (const row of parsed.rows) {
+      // Coste 0 o negativo = dato roto en el Excel del proveedor: NO se importa (se mantiene el anterior).
+      if (!(typeof row.costTripleNeto === 'number' && row.costTripleNeto > 0)) { if (rowByRef.has(row.ref)) badCostRefs.push(row.ref); continue; }
       const ex = rowByRef.get(row.ref);
       if (!ex) { unmatchedRefs.push(row.ref); continue; }
+      // Salto absurdo (menos de la mitad o más del doble del triple-neto anterior) = casi seguro fórmula rota en el Excel: no se importa.
+      if (typeof ex.costTripleNeto === 'number' && ex.costTripleNeto > 0 && (row.costTripleNeto < ex.costTripleNeto * 0.5 || row.costTripleNeto > ex.costTripleNeto * 2)) { suspectRefs.push(row.ref); continue; }
       matched.push({ row, gama: ex.gama, prev: ex.costTripleNeto });
     }
     const check = ImportCheck.validateTripleNeto(parsed, { matched: matched.length, unmatched: unmatchedRefs.length, unmatchedRefs });
@@ -228,6 +232,12 @@ const ScreenImport = (() => {
     const prior = await findPriorImports(brandId, hash, file.name);
     const nov = noveltyCheck(prior, ImportCheck.tripleUnchanged(matched), hash);
     checks.push(nov.check);
+    if (suspectRefs.length) {
+      summary.warnings = (summary.warnings || []).concat([{ code: 'suspect-jump', message: `${suspectRefs.length} referencia(s) con un cambio sospechoso (menos de la mitad o más del doble del triple-neto anterior) NO se importan: revisa el Excel, parece un error del fichero. Se mantiene su triple-neto anterior.`, refs: suspectRefs }]);
+    }
+    if (badCostRefs.length) {
+      summary.warnings = (summary.warnings || []).concat([{ code: 'skipped-cost', message: `${badCostRefs.length} referencia(s) con coste 0 o negativo NO se importan: se mantiene su triple-neto anterior.`, refs: badCostRefs }]);
+    }
     view.summary = summary;
     view.canImport = true;
     view.duplicate = nov.duplicate;

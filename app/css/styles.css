@@ -824,3 +824,8 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 :root[data-theme="dark"] .import-check-warn .import-check-icon { background: rgba(240,189,0,0.2); color: #f0d070; }
 :root[data-theme="dark"] .import-check-err .import-check-icon { background: rgba(220,70,70,0.22); color: #f19a9a; }
 :root[data-theme="dark"] .import-check-info .import-check-icon { background: rgba(60,130,230,0.22); color: #93c5fd; }
+
+/* Aviso de fichero ya importado: llama la atención (parpadea unos segundos y queda resaltado) */
+.import-check-flash { border: 2px solid #f59e0b; border-radius: 8px; padding: 0.5rem 0.6rem; animation: import-flash 0.9s ease-in-out 6; }
+.import-check-flash strong { font-size: 1.05em; }
+@keyframes import-flash { 0%, 100% { background: transparent; } 50% { background: rgba(245, 158, 11, 0.35); } }
