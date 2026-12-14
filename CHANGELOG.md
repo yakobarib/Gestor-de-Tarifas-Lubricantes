@@ -2,6 +2,14 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.73] — 2026-12-14
+
+### Corregido
+- Importación: desde la v1.0.70 soltar un fichero en la tarjeta de una marca no hacía nada (faltaba la función que lo recibe; error en consola). Restaurada.
+
+### Cambiado
+- Toda la tarjeta de la marca vale como zona de suelta, no solo el recuadro de puntos. Un fichero soltado fuera de cualquier zona de la pantalla Importación ya no lo abre/descarga el navegador: sale un aviso.
+
 ## [v1.0.72] — 2026-12-14
 
 ### Corregido

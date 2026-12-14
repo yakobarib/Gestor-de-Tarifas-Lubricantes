@@ -442,6 +442,13 @@ const ScreenImport = (() => {
     runTwoPhase($('loadStatus'), file.name, () => analyzeRebrand(file));
   }
 
+  /** Suelta/elige un fichero en la tarjeta de una marca: fase 1 (análisis) y, si se confirma, fase 2. */
+  function handleBrandFiles(files, brandId) {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    runTwoPhase($('loadStatus'), file.name, () => analyzeFile(file, brandId));
+  }
+
   function setupDropZone() {
     const dz = $('dropZone');
     const input = $('fileInput');
@@ -579,23 +586,45 @@ const ScreenImport = (() => {
       handleBrandFiles(input.files, input.dataset.brandInput);
       input.value = '';
     });
+    const dropOf = (e) => {
+      const t = e.target && e.target.closest ? e.target : null;
+      if (!t) return null;
+      const zone = t.closest('.brand-drop');
+      if (zone) return zone;
+      const card = t.closest('.brand-card');
+      return card ? card.querySelector('.brand-drop') : null; // toda la tarjeta vale como zona de suelta
+    };
     grid.addEventListener('dragover', (e) => {
-      const drop = e.target.closest('.brand-drop');
+      const drop = dropOf(e);
       if (!drop) return;
       e.preventDefault();
       drop.classList.add('hover');
     });
     grid.addEventListener('dragleave', (e) => {
-      const drop = e.target.closest('.brand-drop');
+      const drop = dropOf(e);
       if (!drop) return;
       drop.classList.remove('hover');
     });
     grid.addEventListener('drop', (e) => {
-      const drop = e.target.closest('.brand-drop');
+      const drop = dropOf(e);
       if (!drop) return;
       e.preventDefault();
       drop.classList.remove('hover');
       handleBrandFiles(e.dataTransfer.files, drop.dataset.brandDrop);
+    });
+    // Un fichero soltado fuera de cualquier zona haría que el navegador lo abra/descargue sin avisar:
+    // se frena y se dice dónde soltarlo.
+    const onScreen = () => { const el = $('brandGrid'); return el && el.offsetParent !== null; };
+    window.addEventListener('dragover', (e) => { if (onScreen() && e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault(); });
+    window.addEventListener('drop', (e) => {
+      if (!onScreen() || !e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      const st = $('loadStatus');
+      st.classList.remove('hidden');
+      st.innerHTML = '<small style="color: var(--pico-del-color);">⚠ Soltaste el fichero fuera de una zona de carga y no se ha hecho nada. Suéltalo sobre la tarjeta de su marca.</small>';
+      if (typeof st.scrollIntoView === 'function') st.scrollIntoView({ block: 'nearest' });
+      alert('Suelta el fichero sobre la tarjeta de su marca (o en la zona de rebranding / equivalencias). Fuera de ellas no se importa nada.');
     });
   }
 
