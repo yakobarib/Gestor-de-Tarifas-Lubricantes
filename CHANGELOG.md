@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.75] — 2026-12-14
+
+### Cambiado
+- Al soltar o elegir un fichero sale al instante un cuadro "Analizando el fichero…" (antes, si el análisis tardaba o se atascaba, no se veía nada). Si el análisis no termina en 30 s, el cuadro dice en qué paso se quedó.
+
 ## [v1.0.74] — 2026-12-14
 
 ### Corregido

@@ -207,6 +207,7 @@ const ScreenImport = (() => {
       return { view };
     }
     checks.push({ status: 'ok', title: 'Formato reconocido: triple-neto de AD Parts', detail: `Hoja «${parsed.sheetUsed}», mes ${parsed.monthLabel}.` });
+    step('leyendo el maestro local (triple-neto)');
     const existing = await MasterDB.getByBrand(brandId, null);
     const rowByRef = new Map(existing.map(r => [r.ref, r]));
     const matched = [], unmatchedRefs = [];
@@ -223,6 +224,7 @@ const ScreenImport = (() => {
     checks.push({ status: 'ok', title: `Completo: ${parsed.rows.length} referencias leídas`, detail: 'Ninguna fila a medias.' });
     const tariffDate = todayLocalISO();
     const summary = ImportCheck.summarizeTripleNeto({ brand, parsed, fileName: file.name, fileHash: hash, tariffDate, matched, unmatchedRefs, check });
+    step('consultando el histórico');
     const prior = await findPriorImports(brandId, hash, file.name);
     const nov = noveltyCheck(prior, ImportCheck.tripleUnchanged(matched), hash);
     checks.push(nov.check);
@@ -257,6 +259,7 @@ const ScreenImport = (() => {
       checks.push({ status: 'err', title: 'El fichero es demasiado grande para ser una tarifa', detail: `${(file.size / 1048576).toFixed(0)} MB.` });
       return { view };
     }
+    step('leyendo el fichero');
     const buf = await file.arrayBuffer();
     const sniff = ImportCheck.sniffFile(buf, file.name);
     if (sniff.type !== 'excel') {
@@ -269,6 +272,7 @@ const ScreenImport = (() => {
       return { view };
     }
     checks.push({ status: 'ok', title: 'Es un fichero Excel', detail: `${sniff.label}, ${workbook.SheetNames.length} hoja${workbook.SheetNames.length === 1 ? '' : 's'}.` });
+    step('calculando la huella del fichero');
     const hash = await ImportCheck.sha256(buf);
 
     // AD Parts manda el triple-neto aparte, sin tarifa completa: se desvía antes de los perfiles.
@@ -302,6 +306,7 @@ const ScreenImport = (() => {
     // Lo anterior hay que leerlo ANTES de importar (después ya estaría pisado).
     const gamas = (result.gamas && result.gamas.length) ? result.gamas : ['default'];
     const tariffDate = todayLocalISO();
+    step('leyendo el maestro local');
     const previousByGama = await collectPrevious(brand, gamas, tariffDate);
     const pendingValidation = result.rows.filter(r => !MasterCache.isInvalid(result.id, r.ref) && !MasterCache.get(result.id, r.ref)
       && !(r._aliasOf && MasterCache.get(result.id, r._aliasOf))).length;
@@ -312,6 +317,7 @@ const ScreenImport = (() => {
     });
 
     const master = (await MasterDB.getByBrand(brand.id, null)).filter(r => gamas.includes(r.gama));
+    step('consultando el histórico');
     const prior = await findPriorImports(brand.id, hash, file.name);
     const nov = noveltyCheck(prior, ImportCheck.tariffUnchanged(result.rows.filter(r => !MasterCache.isInvalid(result.id, r.ref)), master), hash);
     checks.push(nov.check);
@@ -334,10 +340,21 @@ const ScreenImport = (() => {
 
   /** Fase 1 + cuadro de confirmación + fase 2, común a todas las zonas de carga.
    *  `analyze` devuelve { view, commit? }; `statusEl` es donde se deja el estado en pantalla. */
+  let stepNow = '';
+  const step = (t) => { stepNow = t; };
+
   function runTwoPhase(statusEl, fileLabel, analyze) {
     statusEl.classList.remove('hidden');
     statusEl.innerHTML = `<small class="muted">Analizando <strong>${escapeHtml(fileLabel)}</strong>…</small>`;
+    ImportSummary.openLoading(fileLabel);
+    step('inicio');
+    let settled = false;
+    const watchdog = setTimeout(() => {
+      if (settled) return;
+      ImportSummary.openAnalysis({ fileName: fileLabel, brandLabel: '', checks: [{ status: 'err', title: 'El análisis no termina', detail: 'Se quedó esperando en el paso «' + stepNow + '». No se ha guardado nada. Recarga la página (Ctrl+Shift+R) e inténtalo otra vez; si se repite, dime este paso.' }], summary: null, canImport: false });
+    }, 30000);
     analyze().then(({ view, commit }) => {
+      settled = true; clearTimeout(watchdog);
       if (view.canImport && commit) {
         statusEl.innerHTML = `<small class="muted">Fichero analizado: <strong>${escapeHtml(fileLabel)}</strong>. Revisa el cuadro y confirma para importar.</small>`;
         ImportSummary.openAnalysis(view, () => {
@@ -352,6 +369,7 @@ const ScreenImport = (() => {
         ImportSummary.openAnalysis(view);
       }
     }).catch(err => {
+      settled = true; clearTimeout(watchdog);
       console.error(err);
       statusEl.innerHTML = `<small style="color: var(--pico-del-color);">❌ ${escapeHtml(err.message)} No se ha importado nada.</small>`;
       ImportSummary.openAnalysis({ fileName: fileLabel, brandLabel: '', checks: [{ status: 'err', title: 'No se ha podido analizar el fichero', detail: err.message }], summary: null, canImport: false });

@@ -232,6 +232,11 @@ const ImportSummary = (() => {
     if (ok) ok.addEventListener('click', () => { ok.disabled = true; el.classList.add('hidden'); if (typeof onConfirm === 'function') onConfirm(); });
   }
 
+  /** Cuadro inmediato mientras se analiza (así siempre hay respuesta visible al soltar un fichero). */
+  function openLoading(fileName) {
+    show('modalImportAnalysis', `<h3>Analizando el fichero…</h3><p class="muted import-meta">«${esc(fileName)}» · todavía no se ha guardado nada</p><p class="muted">Un momento, se está leyendo y comparando con lo que ya hay.</p>`, true);
+  }
+
   /* ----- error de importación ----- */
   function openError(info) {
     const errors = info.errors || [], warnings = info.warnings || [];
@@ -319,5 +324,5 @@ const ImportSummary = (() => {
     }
   }
 
-  return { open, openError, openHistory, openAnalysis, summaryHtml };
+  return { open, openError, openHistory, openAnalysis, openLoading, summaryHtml };
 })();
