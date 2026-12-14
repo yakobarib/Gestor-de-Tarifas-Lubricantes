@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.72] — 2026-12-14
+
+### Corregido
+- Importación: si la consulta del histórico de importaciones no respondía, el cuadro "Revisar antes de importar" no llegaba a aparecer. Ahora espera como máximo 8 s y sigue comparando solo con el maestro.
+
 ## [v1.0.71] — 2026-12-11
 
 ### Cambiado

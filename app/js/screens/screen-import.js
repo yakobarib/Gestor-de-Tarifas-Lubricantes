@@ -161,7 +161,8 @@ const ScreenImport = (() => {
   /** Importaciones anteriores del mismo fichero (misma huella SHA-256) o con el mismo nombre. */
   async function findPriorImports(brandId, fileHash, fileName) {
     try {
-      const rows = (await TariffImportLog.fetchAll()).filter(r => r.brand_id === brandId && !r.reconstructed);
+      const all = await Promise.race([TariffImportLog.fetchAll(), new Promise((_, rej) => setTimeout(() => rej(new Error('El histórico no responde (más de 8 s).')), 8000))]);
+      const rows = all.filter(r => r.brand_id === brandId && !r.reconstructed);
       const sameFile = fileHash ? rows.find(r => r.summary && r.summary.fileHash === fileHash) : null;
       const sameName = !sameFile ? rows.find(r => r.file_name && r.file_name === fileName) : null;
       return { sameFile: sameFile || null, sameName: sameName || null, unavailable: false };
