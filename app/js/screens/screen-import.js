@@ -484,7 +484,7 @@ const ScreenImport = (() => {
   function setupDropZone() {
     const dz = $('dropZone');
     const input = $('fileInput');
-    dz.addEventListener('click', () => input.click());
+    dz.addEventListener('click', (e) => { if (!e.target.closest('.info-toggle, .card-more')) input.click(); });
     input.addEventListener('change', (e) => handleFiles(e.target.files));
     dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('hover'); });
     dz.addEventListener('dragleave', () => dz.classList.remove('hover'));
@@ -590,8 +590,15 @@ const ScreenImport = (() => {
     const resetBtn = $('btnEquivReset');
     if (resetBtn) resetBtn.addEventListener('click', handleEquivReset);
     if (!dz || !input) return;
-    dz.addEventListener('click', () => input.click());
+    dz.addEventListener('click', (e) => { if (!e.target.closest('.info-toggle, .card-more')) input.click(); });
     input.addEventListener('change', (e) => { handleEquivFiles(e.target.files); input.value = ''; });
+    // "Más info": despliega el texto largo de la tarjeta (delegado, sirve para las 4).
+    document.querySelectorAll('.info-toggle').forEach(btn => btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = btn.closest('.info-card').classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Menos info' : 'Más info';
+    }));
     dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('hover'); });
     dz.addEventListener('dragleave', () => dz.classList.remove('hover'));
     dz.addEventListener('drop', (e) => {

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=1.0.79">
+<link rel="stylesheet" href="css/styles.css?v=1.0.80">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -62,7 +62,7 @@
     <div class="sidebar-footer">
       <p>Diseñado por <strong>Yakoba Moreno</strong></p>
       <p>Desarrollado en <strong>Claude Code</strong></p>
-      <span class="sidebar-version">v1.0.79</span>
+      <span class="sidebar-version">v1.0.80</span>
     </div>
   </aside>
 
@@ -199,32 +199,44 @@
 
   <div class="brand-grid" id="brandGrid"></div>
 
-  <!-- Zona central: solo para el Excel de cruce de rebranding (SIRDI antigua
-       ↔ nueva, ver ADR 0009). Las tarifas de cada proveedor se cargan desde
-       la zona de arrastre de su propia tarjeta, más abajo. -->
-  <section id="dropZone">
-    <p><strong>Arrastra aquí el Excel de cruce de rebranding</strong> o pulsa para elegirlo</p>
-    <p class="hint">Referencias antigua ↔ nueva (SIRDI u otro código de proveedor) — para cuando un producto de la misma marca cambia de referencia por un rediseño, sin ser un producto distinto.</p>
-    <input type="file" id="fileInput" accept=".xlsx,.xls" class="hidden">
-  </section>
+  <!-- Fila de 4 tarjetas de cruces y mantenimiento (mismo reparto que las tarjetas de marca):
+       1) Excel de rebranding (SIRDI antigua <-> nueva, ADR 0009) · 2) Excel de equivalencias
+       entre marcas (ADR 0025) · 3) estado de la base de conocimiento · 4) vaciarla. Las dos
+       primeras son zonas de arrastre; "Más info" despliega el texto largo sin abrir el selector. -->
+  <div class="info-grid">
+    <section id="dropZone" class="info-card drop">
+      <h4>Cruce de rebranding</h4>
+      <p class="hint">Arrastra el Excel o pulsa para elegirlo.</p>
+      <button type="button" class="info-toggle" aria-expanded="false">Más info</button>
+      <div class="card-more">Referencias antigua ↔ nueva (SIRDI u otro código de proveedor) — para cuando un producto de la misma marca cambia de referencia por un rediseño, sin ser un producto distinto.</div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" class="hidden">
+    </section>
+
+    <section id="equivDropZone" class="info-card drop">
+      <h4>Equivalencias entre marcas</h4>
+      <p class="hint">Arrastra uno o varios Excel o pulsa para elegirlos.</p>
+      <button type="button" class="info-toggle" aria-expanded="false">Más info</button>
+      <div class="card-more">Los Excel de "Equivalencias" (Vehículo Ligero, Pesado, Agrícola y Eléctrico, Transmisión Automática, Transmisión Manual y Ejes, Industria Hidráulicos, Grasas) dicen qué referencia de una marca es el mismo producto que en otra — los usa la pestaña Comparación para cruzar precios entre marcas. Se comparten con todo el equipo al cargarlos aquí; vuelve a cargarlos solo si se actualizan. Puedes soltar uno solo o varios a la vez, sin que afecte a los demás.</div>
+      <input type="file" id="equivFileInput" accept=".xlsx,.xls" multiple class="hidden">
+    </section>
+
+    <section class="info-card">
+      <h4>Base de conocimiento</h4>
+      <div id="equivStatus" class="info-status"></div>
+      <button type="button" class="info-toggle" aria-expanded="false">Más info</button>
+      <div class="card-more">Es el conjunto de equivalencias cargado desde los Excel de la tarjeta anterior. Si pone que no está cargada, la pestaña Comparación no puede cruzar precios entre marcas.</div>
+    </section>
+
+    <section class="info-card">
+      <h4>Vaciar equivalencias</h4>
+      <p class="hint">Borra por completo la base de conocimiento.</p>
+      <a href="#" id="btnEquivReset" class="info-action">Vaciar equivalencias</a>
+      <button type="button" class="info-toggle" aria-expanded="false">Más info</button>
+      <div class="card-more">Solo hace falta si has renombrado o reestructurado las categorías (como al pasar a este sistema de ficheros): al fusionar por categoría, una categoría que ya no menciona ningún fichero se queda huérfana para siempre en vez de desaparecer sola. Después hay que volver a soltar todos los Excel.</div>
+    </section>
+  </div>
 
   <div id="loadStatus" class="hidden" style="margin-top:0.6rem;"></div>
-
-  <!-- Base de conocimiento de equivalencias ENTRE marcas (usada por Comparación) — se
-       puede cargar aquí para no depender de recordar hacerlo desde esa pantalla cada vez
-       que se actualiza o se abre la app en otro ordenador (ver ADR 0025). -->
-  <section id="equivDropZone" style="margin-top:0.8rem;">
-    <p><strong>Arrastra aquí los Excel de cruces de referencias entre marcas</strong> o pulsa para elegirlos</p>
-    <p class="hint">Los Excel de "Equivalencias" (Vehículo Ligero, Vehículo Pesado, Vehículo Agrícola, Vehículo Eléctrico, Transmisión Automática, Transmisión Manual y Ejes, Industria Hidráulicos, Grasas) que dicen qué referencia de una marca es el mismo producto que en otra marca — los usa la pestaña Comparación para cruzar precios entre marcas. Se comparten con todo el equipo al cargarlos aquí; vuelve a cargarlos solo si se actualizan. Puedes soltar uno solo o varios a la vez, sin que afecte a los demás.</p>
-    <input type="file" id="equivFileInput" accept=".xlsx,.xls" multiple class="hidden">
-  </section>
-  <div id="equivStatus" style="margin-top:0.4rem;"></div>
-  <p class="hint" style="margin-top:0.3rem;">
-    <a href="#" id="btnEquivReset">Vaciar equivalencias por completo</a> — solo hace falta si
-    has renombrado o reestructurado las categorías (como al pasar a este sistema de
-    ficheros): al fusionar por categoría, una categoría que ya no menciona ningún fichero
-    se queda huérfana para siempre en vez de desaparecer sola.
-  </p>
 </section>
 
 <!-- ==========================================================================
@@ -550,58 +562,58 @@
      el siguiente <script> clásico ya ve como global (sin bundler, sin type=module
      — los módulos ES nativos fallan por CORS al abrir el HTML con file://).
      ========================================================================== -->
-<script src="js/core/storage.js?v=1.0.79"></script>
-<script src="js/core/theme.js?v=1.0.79"></script>
-<script src="js/core/fontsize.js?v=1.0.79"></script>
-<script src="js/core/fontfamily.js?v=1.0.79"></script>
-<script src="js/core/parser.js?v=1.0.79"></script>
-<script src="js/core/pricing.js?v=1.0.79"></script>
-<script src="js/core/history.js?v=1.0.79"></script>
-<script src="js/core/import-check.js?v=1.0.79"></script>
-<script src="js/core/rebrand-map.js?v=1.0.79"></script>
-<script src="js/core/brands.js?v=1.0.79"></script>
+<script src="js/core/storage.js?v=1.0.80"></script>
+<script src="js/core/theme.js?v=1.0.80"></script>
+<script src="js/core/fontsize.js?v=1.0.80"></script>
+<script src="js/core/fontfamily.js?v=1.0.80"></script>
+<script src="js/core/parser.js?v=1.0.80"></script>
+<script src="js/core/pricing.js?v=1.0.80"></script>
+<script src="js/core/history.js?v=1.0.80"></script>
+<script src="js/core/import-check.js?v=1.0.80"></script>
+<script src="js/core/rebrand-map.js?v=1.0.80"></script>
+<script src="js/core/brands.js?v=1.0.80"></script>
 <script type="module" src="js/core/neon-bridge.mjs"></script>
-<script src="js/core/auth.js?v=1.0.79"></script>
-<script src="js/core/neon-master.js?v=1.0.79"></script>
-<script src="js/core/neon-tariffs.js?v=1.0.79"></script>
-<script src="js/core/tariff-import-log.js?v=1.0.79"></script>
-<script src="js/core/neon-rules.js?v=1.0.79"></script>
-<script src="js/core/rules-audit.js?v=1.0.79"></script>
-<script src="js/core/rules-author.js?v=1.0.79"></script>
-<script src="js/core/rules-store.js?v=1.0.79"></script>
-<script src="js/core/neon-equivalences.js?v=1.0.79"></script>
-<script src="js/core/db.js?v=1.0.79"></script>
-<script src="js/core/master-cache.js?v=1.0.79"></script>
-<script src="js/core/migration.js?v=1.0.79"></script>
-<script src="js/core/store.js?v=1.0.79"></script>
-<script src="js/core/loaded-tariff.js?v=1.0.79"></script>
-<script src="js/core/router.js?v=1.0.79"></script>
+<script src="js/core/auth.js?v=1.0.80"></script>
+<script src="js/core/neon-master.js?v=1.0.80"></script>
+<script src="js/core/neon-tariffs.js?v=1.0.80"></script>
+<script src="js/core/tariff-import-log.js?v=1.0.80"></script>
+<script src="js/core/neon-rules.js?v=1.0.80"></script>
+<script src="js/core/rules-audit.js?v=1.0.80"></script>
+<script src="js/core/rules-author.js?v=1.0.80"></script>
+<script src="js/core/rules-store.js?v=1.0.80"></script>
+<script src="js/core/neon-equivalences.js?v=1.0.80"></script>
+<script src="js/core/db.js?v=1.0.80"></script>
+<script src="js/core/master-cache.js?v=1.0.80"></script>
+<script src="js/core/migration.js?v=1.0.80"></script>
+<script src="js/core/store.js?v=1.0.80"></script>
+<script src="js/core/loaded-tariff.js?v=1.0.80"></script>
+<script src="js/core/router.js?v=1.0.80"></script>
 
-<script src="js/profiles/excel-reader.js?v=1.0.79"></script>
-<script src="js/profiles/profile-repsol.js?v=1.0.79"></script>
-<script src="js/profiles/profile-ad-parts-tarifa.js?v=1.0.79"></script>
-<script src="js/profiles/profile-ad-parts-aceite.js?v=1.0.79"></script>
-<script src="js/profiles/profile-ad-parts-quimico.js?v=1.0.79"></script>
-<script src="js/profiles/profile-ad-parts-triple-neto.js?v=1.0.79"></script>
-<script src="js/profiles/profile-eni.js?v=1.0.79"></script>
-<script src="js/profiles/profile-racing-oil.js?v=1.0.79"></script>
-<script src="js/profiles/profile-shell.js?v=1.0.79"></script>
-<script src="js/profiles/profile-castrol.js?v=1.0.79"></script>
+<script src="js/profiles/excel-reader.js?v=1.0.80"></script>
+<script src="js/profiles/profile-repsol.js?v=1.0.80"></script>
+<script src="js/profiles/profile-ad-parts-tarifa.js?v=1.0.80"></script>
+<script src="js/profiles/profile-ad-parts-aceite.js?v=1.0.80"></script>
+<script src="js/profiles/profile-ad-parts-quimico.js?v=1.0.80"></script>
+<script src="js/profiles/profile-ad-parts-triple-neto.js?v=1.0.80"></script>
+<script src="js/profiles/profile-eni.js?v=1.0.80"></script>
+<script src="js/profiles/profile-racing-oil.js?v=1.0.80"></script>
+<script src="js/profiles/profile-shell.js?v=1.0.80"></script>
+<script src="js/profiles/profile-castrol.js?v=1.0.80"></script>
 
-<script src="js/export/excel-writer.js?v=1.0.79"></script>
-<script src="js/export/pdf-writer.js?v=1.0.79"></script>
+<script src="js/export/excel-writer.js?v=1.0.80"></script>
+<script src="js/export/pdf-writer.js?v=1.0.80"></script>
 
-<script src="js/comparison/equivalence-reader.js?v=1.0.79"></script>
-<script src="js/comparison/equivalence-index.js?v=1.0.79"></script>
+<script src="js/comparison/equivalence-reader.js?v=1.0.80"></script>
+<script src="js/comparison/equivalence-index.js?v=1.0.80"></script>
 
-<script src="js/screens/import-summary.js?v=1.0.79"></script>
-<script src="js/screens/screen-import.js?v=1.0.79"></script>
-<script src="js/screens/screen-tarifas.js?v=1.0.79"></script>
-<script src="js/screens/screen-rules.js?v=1.0.79"></script>
-<script src="js/screens/screen-compare.js?v=1.0.79"></script>
-<script src="js/screens/screen-export.js?v=1.0.79"></script>
-<script src="js/screens/screen-help.js?v=1.0.79"></script>
+<script src="js/screens/import-summary.js?v=1.0.80"></script>
+<script src="js/screens/screen-import.js?v=1.0.80"></script>
+<script src="js/screens/screen-tarifas.js?v=1.0.80"></script>
+<script src="js/screens/screen-rules.js?v=1.0.80"></script>
+<script src="js/screens/screen-compare.js?v=1.0.80"></script>
+<script src="js/screens/screen-export.js?v=1.0.80"></script>
+<script src="js/screens/screen-help.js?v=1.0.80"></script>
 
-<script src="js/app.js?v=1.0.79"></script>
+<script src="js/app.js?v=1.0.80"></script>
 </body>
 </html>

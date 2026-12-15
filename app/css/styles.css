@@ -352,6 +352,30 @@ article h4 { font-size: 0.88rem; }
 #dropZone p, #equivDropZone p { margin: 0.3rem 0; }
 .hint { color: var(--pico-muted-color); font-size: 0.82rem; }
 
+/* Fila de 4 tarjetas bajo las marcas (rebranding, equivalencias, estado y vaciado): mismo reparto fluido que .brand-grid. */
+.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.7rem; margin-bottom: 1.1rem; align-items: stretch; }
+.info-card {
+  background: var(--pico-card-background-color); border: 1px solid var(--pico-card-border-color);
+  border-radius: var(--radius-md); padding: 0.85rem 0.95rem; box-shadow: var(--shadow-card);
+  display: flex; flex-direction: column; gap: 0.35rem; text-align: left; min-width: 0;
+}
+.info-card h4 { margin: 0; font-size: 0.9rem; font-weight: 650; line-height: 1.25; }
+.info-card .hint { margin: 0; font-size: 0.78rem; }
+.info-card.drop { border: 2px dashed var(--pico-muted-border-color); cursor: pointer; padding: 0.8rem 0.9rem; }
+#dropZone.info-card, #equivDropZone.info-card { text-align: left; padding: 0.8rem 0.9rem; border-radius: var(--radius-md); }
+#dropZone.info-card p, #equivDropZone.info-card p { margin: 0; }
+.info-card.drop.hover { border-color: var(--pico-primary); background: color-mix(in srgb, var(--pico-primary) 8%, transparent); }
+.info-card .info-status { font-size: 0.8rem; line-height: 1.35; }
+.info-card .info-action { font-size: 0.8rem; align-self: flex-start; }
+.info-toggle {
+  align-self: flex-start; background: none; border: 0; padding: 0; margin: 0; width: auto;
+  color: var(--pico-primary); font-size: 0.74rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+}
+.info-toggle::after { content: " ▾"; }
+.info-toggle[aria-expanded="true"]::after { content: " ▴"; }
+.card-more { display: none; font-size: 0.76rem; line-height: 1.45; color: var(--pico-muted-color); cursor: default; }
+.info-card.open .card-more { display: block; }
+
 /* Barra de herramientas de la pantalla Tarifas (título + fecha/acciones) */
 .tarifas-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
 .tarifas-toolbar h3 { margin: 0; }

@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.80] — 2026-12-15
+
+### Cambiado
+- Pantalla Importación: las zonas de rebranding, equivalencias, estado de la base de conocimiento y vaciado pasan a 4 tarjetas en una fila que reparten todo el ancho y se redimensionan como las de marca. Cada una con título, texto corto y botón «Más info» que despliega el detalle.
+
 ## [v1.0.79] — 2026-12-15
 
 ### Cambiado
