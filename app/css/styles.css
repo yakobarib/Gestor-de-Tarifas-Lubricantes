@@ -220,6 +220,12 @@ article h4 { font-size: 0.88rem; }
    dentro de estas columnas VERTICALES ese flex-grow estira cada campo para repartirse
    el alto disponible, dejando un hueco enorme entre Marca y Gama (bug real corregido
    aquí: `flex: 0 0 auto` en los campos de ambas columnas). */
+/* Pantalla Reglas: dos tarjetas iguales (niveles / políticas) que pasan a una columna si no caben. */
+.rules-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1rem; align-items: stretch; }
+.rules-cards > article { margin: 0; display: flex; flex-direction: column; }
+.rules-card-fields { display: flex; flex-direction: column; gap: 0.9rem; flex: 1; }
+.rules-card-fields .field { margin: 0; }
+.rules-card-action { margin-top: auto; }
 .rules-top-row { align-items: flex-start; }
 .rules-marca-gama, .rules-policy-export { display: flex; flex-direction: column; gap: 0.9rem; flex: 1 1 260px; min-width: 220px; }
 .rules-marca-gama .field, .rules-policy-export .field { flex: 0 0 auto; }

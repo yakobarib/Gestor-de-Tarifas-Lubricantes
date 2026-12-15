@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.82] — 2026-12-15
+
+### Cambiado
+- Pantalla Reglas: la cabecera se separa en dos tarjetas del mismo tamaño, «Niveles de precio» y «Políticas de precio» (exportar y plantillas), que se adaptan al ancho de la ventana.
+
 ## [v1.0.81] — 2026-12-15
 
 ### Cambiado
