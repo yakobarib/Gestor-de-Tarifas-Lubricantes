@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.84] — 2026-12-15
+
+### Cambiado
+- Reglas: más separación entre el subtítulo de «Políticas de precio» y sus campos, igual que en «Niveles de precio».
+
 ## [v1.0.83] — 2026-12-15
 
 ### Cambiado
