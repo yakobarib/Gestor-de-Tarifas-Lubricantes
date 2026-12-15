@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.87] — 2026-12-15
+
+### Cambiado
+- Reglas: los títulos de los desplegables vuelven al estilo anterior (se mantiene la alineación en altura).
+- Comparación: «Comparar una referencia entre marcas» pasa a subtítulo de «Comparación entre marcas»; «Referencia directa» es ahora un título con su subtítulo («Busca en todo el maestro…») y «O elige a mano:» separa la selección manual.
+
 ## [v1.0.86] — 2026-12-15
 
 ### Cambiado
