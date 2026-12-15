@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.81] — 2026-12-15
+
+### Cambiado
+- Tarjeta «Base de conocimiento»: el estado se muestra en dos líneas (grupos cargados / fecha de actualización).
+
 ## [v1.0.80] — 2026-12-15
 
 ### Cambiado

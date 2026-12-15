@@ -504,7 +504,7 @@ const ScreenImport = (() => {
     if (!el) return;
     if (EquivalenceIndex.isLoaded()) {
       const idx = EquivalenceIndex.load();
-      el.innerHTML = `<span class="status-ok">Base de conocimiento cargada: ${idx.groups.length} grupos (actualizada ${escapeHtml(idx.builtAt)}).</span>`;
+      el.innerHTML = `<span class="status-ok">Base de conocimiento cargada: ${idx.groups.length} grupos</span><br><small class="muted" style="white-space:nowrap">Actualizada ${escapeHtml(idx.builtAt)}</small>`;
     } else {
       el.innerHTML = `<span class="status-none">Base de conocimiento no cargada — necesaria para la pestaña Comparación.</span>`;
     }
