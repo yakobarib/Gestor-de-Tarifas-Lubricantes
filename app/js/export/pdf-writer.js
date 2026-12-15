@@ -291,7 +291,7 @@ const PdfWriter = (() => {
    *  la plantilla por defecto de la marca — sin precios en €, que dependen del coste
    *  real de cada producto, solo la fórmula (ver ADR 0041, rehecho en ADR 0064 a
    *  petición del jefe de Yako). A4 vertical. */
-  function exportPolicyPdf(policy) {
+  function exportPolicyPdf(policy, opts) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     renderBrandPolicyPage(doc, policy);
@@ -307,6 +307,8 @@ const PdfWriter = (() => {
     }
 
     const filename = `Política de Precios ${ExcelWriter.fileBrandLabel(policy.brand.abbr)} ${policy.gamaLabel} ${ExcelWriter.dateSlug()}.pdf`;
+    // Vista previa (Reglas > "Ver políticas vigentes"): devuelve la URL del PDF sin descargarlo.
+    if (opts && opts.preview) return doc.output('bloburl');
     doc.save(filename);
     return filename;
   }
@@ -314,7 +316,7 @@ const PdfWriter = (() => {
   /** Una hoja (o varias, si hay muchos formatos) POR MARCA, mismo detalle que
    *  `exportPolicyPdf` — pedido explícito de Yako: "no quiero un resumen, quiero una
    *  hoja por cada marca" (ver ADR 0064 v2, reemplaza el resumen compacto de ADR 0041). */
-  function exportAllPoliciesPdf(brandPolicies) {
+  function exportAllPoliciesPdf(brandPolicies, opts) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     brandPolicies.forEach((policy, i) => {
@@ -333,6 +335,8 @@ const PdfWriter = (() => {
     }
 
     const filename = `Política de Precios Todas las Marcas ${ExcelWriter.dateSlug()}.pdf`;
+    // Vista previa (Reglas > "Ver políticas vigentes"): devuelve la URL del PDF sin descargarlo.
+    if (opts && opts.preview) return doc.output('bloburl');
     doc.save(filename);
     return filename;
   }

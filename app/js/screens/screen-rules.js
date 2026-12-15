@@ -173,9 +173,10 @@ const ScreenRules = (() => {
   /** Selector independiente del de arriba — "qué marca(s) resumir" en el PDF de
    *  políticas de precios, no "qué marca estoy editando" (ver ADR 0041). */
   function renderPolicyBrandSelect() {
-    const sel = $('rulesPolicyBrandSelect');
-    sel.innerHTML = '<option value="__all__">Todas las marcas</option>'
+    const opts = '<option value="__all__">Todas las marcas</option>'
       + BRANDS.filter(b => !b.pending).map(b => `<option value="${b.id}">${escapeHtml(b.label)}</option>`).join('');
+    $('rulesPolicyBrandSelect').innerHTML = opts;
+    $('rulesViewPolicyBrandSelect').innerHTML = opts;
   }
 
   /** `gama` en minúsculas real, o `'__all__'` (representante = primera gama real, como
@@ -202,24 +203,37 @@ const ScreenRules = (() => {
     };
   }
 
-  async function doExportPolicies() {
-    const btn = $('btnExportPolicies');
-    const scope = $('rulesPolicyBrandSelect').value;
+  /** Genera el PDF de políticas de `scope` ('__all__' o una marca). Con `preview` lo abre
+   *  en una pestaña nueva sin descargarlo ("Ver políticas vigentes"); si no, lo descarga. */
+  async function runPolicies(scope, btn, preview) {
+    // La pestaña se abre ya (con el clic) para que el bloqueador de ventanas no la frene tras el await.
+    const win = preview ? window.open('', '_blank') : null;
     btn.disabled = true;
     try {
+      let result;
       if (scope === '__all__') {
         const brandPolicies = [];
         for (const b of BRANDS.filter(x => !x.pending)) brandPolicies.push(await gatherBrandPolicy(b.id, '__all__'));
-        PdfWriter.exportAllPoliciesPdf(brandPolicies);
+        result = PdfWriter.exportAllPoliciesPdf(brandPolicies, { preview });
       } else {
         const policy = await gatherBrandPolicy(scope, currentBrandId === scope ? currentGama : '__all__');
-        if (!policy.formats.length) { alert('Esta marca no tiene ninguna tarifa importada todavía — no hay formatos que resumir.'); return; }
-        PdfWriter.exportPolicyPdf(policy);
+        if (!policy.formats.length) { if (win) win.close(); alert('Esta marca no tiene ninguna tarifa importada todavía — no hay formatos que resumir.'); return; }
+        result = PdfWriter.exportPolicyPdf(policy, { preview });
       }
+      if (preview) {
+        if (win) win.location.href = result;
+        else alert('El navegador ha bloqueado la pestaña nueva. Permite las ventanas emergentes para esta página y vuelve a pulsar Ver.');
+      }
+    } catch (err) {
+      if (win) win.close();
+      throw err;
     } finally {
       btn.disabled = false;
     }
   }
+
+  function doExportPolicies() { return runPolicies($('rulesPolicyBrandSelect').value, $('btnExportPolicies'), false); }
+  function doViewPolicies() { return runPolicies($('rulesViewPolicyBrandSelect').value, $('btnViewPolicies'), true); }
 
   function renderGamaSelect() {
     const brand = findBrand(currentBrandId);
@@ -525,6 +539,7 @@ const ScreenRules = (() => {
       }
     });
     $('btnExportPolicies').addEventListener('click', doExportPolicies);
+    $('btnViewPolicies').addEventListener('click', doViewPolicies);
     const btnSave = $('btnSaveTemplate');
     if (btnSave) btnSave.addEventListener('click', saveAsTemplate);
     const btnReset = $('btnResetTemplate');

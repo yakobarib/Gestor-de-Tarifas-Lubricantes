@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.85] — 2026-12-15
+
+### Añadido
+- Reglas > Políticas de precio: nuevo desplegable «Ver políticas vigentes» (todas las marcas o una) con botón Ver, que abre en una pestaña nueva el PDF de las políticas actuales sin descargarlo. Usa el mismo documento que «Exportar Políticas de Precios».
+
 ## [v1.0.84] — 2026-12-15
 
 ### Cambiado
