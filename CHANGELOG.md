@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.79] — 2026-12-15
+
+### Cambiado
+- Tarjetas de marca: la cabecera Tarifa/Refs/Fecha queda en gris, con el recuadro de fondo más visible (el diseño elegido sobre los bocetos cian y amarillo).
+
 ## [v1.0.78] — 2026-12-15
 
 ### Cambiado

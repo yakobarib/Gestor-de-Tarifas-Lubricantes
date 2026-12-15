@@ -312,9 +312,9 @@ article h4 { font-size: 0.88rem; }
 }
 .tariff-row:last-child { border-bottom: 0; }
 .tariff-row.head {
-  font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.09em; font-weight: 500;
-  color: var(--pico-muted-color); opacity: 0.8; padding: 0.3rem 0.45rem; margin: 0 -0.45rem 0.15rem;
-  background: color-mix(in srgb, var(--pico-muted-border-color) 35%, transparent); border-radius: 0.35rem; border-bottom: 0;
+  font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.09em; font-weight: 500;
+  color: var(--pico-muted-color); padding: 0.32rem 0.5rem; margin: 0 -0.5rem 0.2rem;
+  background: color-mix(in srgb, var(--pico-muted-color) 16%, transparent); border-radius: 0.4rem; border-bottom: 0;
 }
 .tariff-row .t-name { font-weight: 500; color: var(--pico-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tariff-row .t-refs, .tariff-row .t-date { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
