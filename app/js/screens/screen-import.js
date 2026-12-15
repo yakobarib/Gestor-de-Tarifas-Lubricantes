@@ -56,7 +56,11 @@ const ScreenImport = (() => {
     const el = $('brandGrid');
     if (!el) return;
     el.innerHTML = BRANDS.map(b => {
-      const icon = `<div class="brand-icon" style="background:${escapeHtml(b.color || '#94a3b8')}">${escapeHtml(b.abbr || '')}</div>`;
+      const abbrHtml = escapeHtml(b.abbr || '');
+      // Logo real de la marca (app/img/brands/<id>.png) sobre baldosa blanca; si no carga, vuelven las siglas de color.
+      const icon = b.pending
+        ? `<div class="brand-icon" style="background:${escapeHtml(b.color || '#94a3b8')}">${abbrHtml}</div>`
+        : `<div class="brand-icon has-logo" style="background:#fff"><img src="img/brands/${escapeHtml(b.id)}.png" alt="${escapeHtml(b.label)}" onerror="this.parentNode.classList.remove('has-logo');this.parentNode.style.background='${escapeHtml(b.color || '#94a3b8')}';this.parentNode.textContent='${abbrHtml}'"></div>`;
       if (b.pending) {
         return `<div class="brand-card pending"><div class="brand-card-head">${icon}<h4>${escapeHtml(b.label)}</h4></div><div class="line">Próximamente</div></div>`;
       }

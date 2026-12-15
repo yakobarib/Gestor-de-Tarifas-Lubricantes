@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.78] — 2026-12-15
+
+### Cambiado
+- Tarjetas de marca: logos reales (AD Parts, Repsol, Castrol, Shell, Eni Live, Racing Oil) en lugar de las siglas de color. Si un logo no carga, vuelven las siglas. Punto de retorno: etiqueta `punto-retorno-v1.0.77`.
+
 ## [v1.0.77] — 2026-12-15
 
 ### Cambiado
