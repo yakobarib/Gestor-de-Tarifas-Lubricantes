@@ -257,7 +257,7 @@ const ScreenRules = (() => {
     if (levelSel) { levelSel.innerHTML = ''; levelSel.disabled = true; }
     const legend = $('rulesLevelLegend');
     if (legend) legend.innerHTML = '';
-    $('levelsContainer').innerHTML = '<p class="muted">Elige una marca para configurar sus reglas.</p>';
+    $('levelsContainer').innerHTML = '';
   }
 
   /** Qué bases de coste tienen datos reales para esta marca/gama en el maestro — para no
