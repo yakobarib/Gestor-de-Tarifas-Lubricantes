@@ -233,7 +233,7 @@ const ScreenImport = (() => {
     const nov = noveltyCheck(prior, ImportCheck.tripleUnchanged(matched), hash);
     checks.push(nov.check);
     if (suspectRefs.length) {
-      summary.warnings = (summary.warnings || []).concat([{ code: 'suspect-jump', message: `${suspectRefs.length} referencia(s) con un cambio sospechoso (menos de la mitad o más del doble del triple-neto anterior) NO se importan: revisa el Excel, parece un error del fichero. Se mantiene su triple-neto anterior.`, refs: suspectRefs }]);
+      summary.warnings = (summary.warnings || []).concat([{ code: 'suspect-jump', message: `${suspectRefs.length} referencia(s) con un cambio sospechoso NO se importan: revisa el Excel, parece un error del fichero. Se mantiene su triple-neto anterior.`, refs: suspectRefs }]);
     }
     if (badCostRefs.length) {
       summary.warnings = (summary.warnings || []).concat([{ code: 'skipped-cost', message: `${badCostRefs.length} referencia(s) con coste 0 o negativo NO se importan: se mantiene su triple-neto anterior.`, refs: badCostRefs }]);

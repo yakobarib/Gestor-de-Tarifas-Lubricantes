@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.77] — 2026-12-15
+
+### Cambiado
+- Tarjetas de marca: más aire entre el título y la tabla, cabecera Tarifa/Refs/Fecha en banda tenue y más pequeña, y gamas con menos peso para que se distingan de los encabezados.
+- Aviso de salto sospechoso del triple-neto: texto más corto.
+
 ## [v1.0.76] — 2026-12-14
 
 ### Corregido

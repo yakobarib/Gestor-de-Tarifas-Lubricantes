@@ -285,7 +285,7 @@ article h4 { font-size: 0.88rem; }
   display: flex; flex-direction: column; min-height: 258px;
 }
 .brand-card:not(.pending):hover { box-shadow: var(--shadow-card-hover); }
-.brand-card-head { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.5rem; }
+.brand-card-head { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.95rem; }
 .brand-icon {
   width: 34px; height: 34px; border-radius: 0.55rem; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
@@ -310,14 +310,15 @@ article h4 { font-size: 0.88rem; }
 }
 .tariff-row:last-child { border-bottom: 0; }
 .tariff-row.head {
-  font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 650;
-  color: var(--pico-muted-color); padding-top: 0; border-bottom-color: var(--pico-muted-border-color);
+  font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.09em; font-weight: 500;
+  color: var(--pico-muted-color); opacity: 0.8; padding: 0.3rem 0.45rem; margin: 0 -0.45rem 0.15rem;
+  background: color-mix(in srgb, var(--pico-muted-border-color) 35%, transparent); border-radius: 0.35rem; border-bottom: 0;
 }
-.tariff-row .t-name { font-weight: 600; color: var(--pico-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tariff-row .t-name { font-weight: 500; color: var(--pico-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tariff-row .t-refs, .tariff-row .t-date { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tariff-row .t-refs { color: var(--pico-color); }
-.tariff-row .t-date { color: #2d7a2d; font-weight: 600; }
-.tariff-row.head .t-refs, .tariff-row.head .t-date { color: var(--pico-muted-color); font-weight: 650; }
+.tariff-row .t-date { color: #2d7a2d; font-weight: 500; }
+.tariff-row.head .t-name, .tariff-row.head .t-refs, .tariff-row.head .t-date { color: var(--pico-muted-color); font-weight: 500; }
 .tariff-row .t-empty { grid-column: 2 / -1; text-align: right; color: var(--pico-muted-color); font-style: italic; font-size: 0.74rem; }
 .tariff-row.none .t-name { font-weight: 500; color: var(--pico-muted-color); }
 
