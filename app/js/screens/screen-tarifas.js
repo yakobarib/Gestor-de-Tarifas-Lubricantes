@@ -496,8 +496,7 @@ const ScreenTarifas = (() => {
       // "Ninguna" — deja la pantalla limpia.
       rows = []; diff = null;
       $('tarifasTitle').textContent = '—';
-      $('tarifasEmptyText').textContent = 'Elige una marca arriba para ver su tarifa.';
-      $('tarifasEmpty').classList.remove('hidden');
+      $('tarifasEmpty').classList.add('hidden');
       $('tarifasContent').classList.add('hidden');
       return;
     }

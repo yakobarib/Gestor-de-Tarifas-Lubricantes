@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.89] — 2026-12-15
+
+### Cambiado
+- Tarifas: «Marca» pasa a título de la tarjeta, con «Elige una marca para ver su tarifa.» como subtítulo.
+
 ## [v1.0.88] — 2026-12-15
 
 ### Cambiado
