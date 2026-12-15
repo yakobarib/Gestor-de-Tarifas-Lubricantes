@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.86] — 2026-12-15
+
+### Cambiado
+- Reglas: los desplegables de «Niveles de precio» y «Políticas de precio» quedan a la misma altura, y los títulos de campo (Marca, Gama, Política a exportar…) van en negrita con el contenido del desplegable en normal.
+
 ## [v1.0.85] — 2026-12-15
 
 ### Añadido
