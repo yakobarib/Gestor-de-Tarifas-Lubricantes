@@ -873,3 +873,18 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 .compare-or { margin: 0.3rem 0 0.5rem; font-size: 0.85rem; color: var(--pico-muted-color); }
 #screen-compare .mode-toggle { margin-top: 0.2rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Tarifas en tarjetas */
+#screen-tarifas > article { margin-bottom: 1rem; }
+.tarifas-filter-card .filter-row { margin-bottom: 0.4rem; }
+.tarifas-heading h3 { margin: 0; }
+.tarifas-heading .rules-subtitle { margin: 0.15rem 0 0; }
+
+/* Ajustes con más aire */
+#modalSettings .modal { min-width: 380px; padding: 1.6rem 1.7rem; }
+#modalSettings .modal h3 { margin-bottom: 1.2rem; }
+#modalSettings .field { margin-bottom: 1.3rem; }
+#modalSettings .field > label { display: block; margin-bottom: 0.55rem; font-size: 0.9rem; }
+#modalSettings .mode-toggle { gap: 0.55rem; margin: 0; }
+#modalSettings .mode-btn { padding: 0.65rem 1rem; }
+#modalSettings .actions { margin-top: 1.5rem; }

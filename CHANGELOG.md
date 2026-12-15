@@ -2,6 +2,14 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.88] — 2026-12-15
+
+### Cambiado
+- Tarifas: el selector de marca y la tabla van ahora en tarjetas, como el resto de pantallas.
+- Tarifas: se quita el campo «Fecha tarifa» (era editable y no servía para consultar); bajo el nombre de la marca se muestra «Última tarifa importada». El histórico sigue en «Histórico de importaciones».
+- Ajustes: más espacio entre bloques y botones.
+- Ayuda: actualizada (tarjetas de Importación, Reglas con Políticas, Comparación, Tarifas y explicación de «reconstruido»).
+
 ## [v1.0.87] — 2026-12-15
 
 ### Cambiado

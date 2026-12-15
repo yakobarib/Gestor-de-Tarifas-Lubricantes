@@ -13,7 +13,7 @@ const ScreenHelp = (() => {
       key: 'import', label: 'Importación', html: `
       <h4>Qué hace esta pantalla</h4>
       <p>Es la única que lee ficheros Excel y los guarda en el maestro (una base de datos
-      compartida en la nube con el resto del equipo, con copia en este navegador). Cada marca tiene su propia tarjeta con una zona de
+      compartida en la nube con el resto del equipo, con copia en este navegador). Cada marca tiene su propia tarjeta (con su logo) y una zona de
       arrastre — suelta ahí el Excel que envía ese proveedor, o pulsa para elegirlo. La
       app detecta sola de qué proveedor es el fichero; si no coincide con la tarjeta
       donde lo soltaste, avisa antes de continuar.</p>
@@ -38,18 +38,23 @@ const ScreenHelp = (() => {
         <li>El resumen se guarda en el histórico: en Tarifas, el botón "Histórico de
         importaciones" lista todas las tarifas importadas por marca y fecha.</li>
       </ul>
-      <h4>Zonas especiales (debajo de las tarjetas)</h4>
+      <h4>Tarjetas especiales (debajo de las marcas)</h4>
+      <p>Son cuatro tarjetas en una fila. Cada una trae un texto corto y un botón "Más info" que despliega los detalles.</p>
       <ul>
         <li><strong>Cruce de rebranding</strong> (Repsol): cuando un producto cambia de
         referencia por un cambio de imagen, este Excel dice "la ref antigua X ahora es la
         Y" — así el histórico de Tarifas no lo trata como un producto nuevo sin
         relación.</li>
-        <li><strong>Cruces de referencias entre marcas</strong>: los Excel de
+        <li><strong>Equivalencias entre marcas</strong>: los Excel de
         "Equivalencias" (Vehículo Ligero, Pesado, Agrícola, Eléctrico, Transmisión
         Automática, Transmisión Manual y Ejes, Industria Hidráulicos y Grasas) que dicen qué
         producto de una marca es el mismo que en otra. Alimentan la pantalla Comparación —
         cárgalos aquí (se comparten con el equipo, no hace falta repetirlo cada sesión). Puedes
         soltar uno solo o varios a la vez.</li>
+        <li><strong>Base de conocimiento</strong>: muestra cuántos grupos de equivalencias
+        hay cargados y la fecha de la última actualización.</li>
+        <li><strong>Vaciar equivalencias</strong>: borra todas las equivalencias cargadas
+        para volver a empezar (después hay que volver a cargar los Excel).</li>
       </ul>
       <h4>Casos especiales por proveedor</h4>
       <ul>
@@ -77,7 +82,8 @@ const ScreenHelp = (() => {
       <h4>Qué hace esta pantalla</h4>
       <p>Muestra la tarifa importada tal cual está en el maestro, sin ningún cálculo de
       margen — solo para revisar qué se ha importado. Elige marca y gama (o "Todas las
-      gamas" para verlas todas juntas) arriba.</p>
+      gamas" para verlas todas juntas) arriba. La pantalla se organiza en dos tarjetas: la de
+      selección de marca y la de la tabla.</p>
       <h4>Columnas</h4>
       <ul>
         <li><strong>Estado</strong>: NUEVA (no estaba en la importación anterior),
@@ -89,11 +95,15 @@ const ScreenHelp = (() => {
       <p>Aquí no se ve el PVP ni el margen — eso se configura en Reglas y se revisa en
       Exportación.</p>
       <h4>Histórico de importaciones</h4>
-      <p>El botón "Histórico de importaciones" (junto a Marca y Fecha tarifa) lista todas las
+      <p>El botón "Histórico de importaciones" (junto a Marca) lista todas las
       tarifas importadas, por marca y fecha, con sus referencias, nuevas, desaparecidas y
       variación media. "Resumen" abre el mismo cuadro que salió al importar. Las filas
-      marcadas como <em>reconstruidas</em> son anteriores a esta función: solo conservan la
-      fecha y el número de referencias.</p>
+      marcadas como <em>reconstruidas</em> son importaciones anteriores a que existiera este
+      histórico: se han recreado a partir de lo que había guardado y solo conservan la fecha
+      y el número de referencias (no hay comparación con la tarifa anterior).</p>
+      <h4>Fecha de la tarifa</h4>
+      <p>Bajo el nombre de la marca aparece la fecha de la última tarifa importada. Para ver
+      qué tarifas llegaron en cada fecha, usa el histórico.</p>
       <h4>Filtros</h4>
       <p>Busca por referencia o producto, filtra por formato (litraje) o por estado (solo
       nuevas / solo estables).</p>
@@ -105,7 +115,8 @@ const ScreenHelp = (() => {
     {
       key: 'rules', label: 'Reglas', html: `
       <h4>Qué hace esta pantalla</h4>
-      <p>Es la única pantalla donde se configura el margen. Elige marca y gama (o "Todas
+      <p>Es la única pantalla donde se configura el margen. Se divide en dos tarjetas:
+      "Niveles de precio" (margen) y "Políticas de precio" (ver abajo). Para el margen, elige marca y gama (o "Todas
       las gamas" — al guardar, difunde la misma configuración a todas las gamas de esa
       marca de golpe, sobrescribiendo cualquier diferencia que hubiera entre ellas). Hay
       siempre exactamente tres niveles fijos, que no se pueden eliminar — el selector
@@ -133,6 +144,15 @@ const ScreenHelp = (() => {
       nunca van a Skrit. Cada una tiene su propio coste (siempre el más bajo disponible:
       triple-neto, si no neto-neto, si no factura) y su propio margen por formato. Qué
       formatos se imprimen se elige al exportar, con "Formatos a exportar" en Exportación. Netos Gasolineras sigue exactamente el mismo patrón que Netos Bonus.</p>
+      <h4>Políticas de precio</h4>
+      <ul>
+        <li><strong>Ver políticas vigentes</strong>: elige una marca (o todas) y pulsa
+        "Ver" para abrir el PDF de políticas en una pestaña nueva, sin descargarlo.</li>
+        <li><strong>Política a exportar</strong> y <strong>Exportar Políticas de Precios</strong>:
+        descarga el PDF de una marca o de todas.</li>
+        <li><strong>Plantillas</strong>: "Establecer como plantilla por defecto" guarda la
+        configuración actual como plantilla; "Volver a la plantilla por defecto" la restaura.</li>
+      </ul>
       <h4>Flujo recomendado</h4>
       <ol>
         <li>Configura el margen por defecto de cada marca la primera vez.</li>
@@ -153,11 +173,13 @@ const ScreenHelp = (() => {
       <p>Hace falta haber cargado, desde Importación, los Excel de "Equivalencias" que
       dicen qué referencia de una marca es el mismo producto que en otra. Sin eso, la
       búsqueda avisa y no puede continuar.</p>
+      <p>Tiene dos modos: <strong>Individual</strong> (una referencia) y <strong>Ranking completo</strong>
+      (todas las equivalencias, con verde el más barato y rojo el más caro).</p>
       <h4>Cómo buscar</h4>
       <ul>
-        <li><strong>Referencia directa</strong>: escribe la referencia tal cual (sin
-        prefijo de marca, ej. "32005") y pulsa Buscar.</li>
-        <li><strong>Cascada de selects</strong>: si no sabes la referencia exacta, elige
+        <li><strong>Referencia directa</strong>: busca en todo el maestro, con o sin el
+        prefijo de la marca (ej. "32005" o "ADP32005"), y pulsa Buscar.</li>
+        <li><strong>O elige a mano</strong>: si no sabes la referencia exacta, elige
         Marca → Gama → Referencia (el desplegable de Referencia muestra también los
         litros de cada una).</li>
       </ul>

@@ -59,6 +59,19 @@ const ScreenTarifas = (() => {
   function historyIdentifierFor(brand, gama) {
     return gama === 'default' ? brand.label : `${brand.label} ${gama}`;
   }
+  /** "Última tarifa importada: 15/12/2026" — la más reciente entre las gamas de la marca. */
+  function lastImportLabel(brand) {
+    const gamas = brand.gamas && brand.gamas.length ? brand.gamas : ['default'];
+    let best = '';
+    gamas.forEach(g => {
+      const meta = Storage.get(importMetaKey(brand.id, g), null);
+      const d = meta && String(meta.tariffDate || meta.importedAt || '').slice(0, 10);
+      if (d && d > best) best = d;
+    });
+    if (!best) return '';
+    const [y, m, d] = best.split('-');
+    return `Última tarifa importada: ${d}/${m}/${y}`;
+  }
   function tariffDateFor(brandId, gama) {
     const meta = Storage.get(importMetaKey(brandId, gama), null);
     return (meta && (meta.tariffDate || meta.importedAt)) || todayLocalISO();
@@ -489,18 +502,16 @@ const ScreenTarifas = (() => {
       return;
     }
     $('tarifasTitle').textContent = brand.label;
+    $('tarifasDateInfo').textContent = lastImportLabel(brand);
 
     if (currentGama === '__all__') {
       const result = await loadAllGamasWithStatus(brand);
       rows = result.rows;
       diff = result.diff;
-      $('tariffDateTarifas').disabled = true;
     } else {
       const result = await loadRowsWithStatus(brand, currentGama);
       rows = result.rows;
       diff = result.diff;
-      $('tariffDateTarifas').disabled = false;
-      $('tariffDateTarifas').value = tariffDateFor(brand.id, currentGama);
     }
 
     const empty = rows.length === 0;
@@ -551,12 +562,6 @@ const ScreenTarifas = (() => {
     $('searchInput').addEventListener('input', (e) => { filter.text = e.target.value; renderTable(); });
     $('formatFilter').addEventListener('change', (e) => { filter.format = e.target.value; renderTable(); });
     $('statusFilter').addEventListener('change', (e) => { filter.status = e.target.value; renderTable(); });
-    $('tariffDateTarifas').addEventListener('change', (e) => {
-      if (currentGama === '__all__') return;
-      const meta = Storage.get(importMetaKey(currentBrandId, currentGama), { rowCount: rows.length });
-      meta.tariffDate = e.target.value;
-      Storage.set(importMetaKey(currentBrandId, currentGama), meta);
-    });
 
     $('btnSetCurrent').addEventListener('click', async () => {
       const brand = findBrand(currentBrandId);
