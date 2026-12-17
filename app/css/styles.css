@@ -118,33 +118,7 @@ body { padding: 0; margin: 0; box-sizing: border-box; font-size: 0.94rem; backgr
   width: 26px; height: 26px; border-radius: 0.5rem; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; color: #fff;
 }
-.nav-import .nav-icon { background: #3b82f6; }
-.nav-tarifas .nav-icon { background: #eab308; }
-.nav-rules .nav-icon { background: #8b5cf6; }
-.nav-compare .nav-icon { background: #14b8a6; }
-.nav-export .nav-icon { background: #f97316; }
-.nav-import.active { background: rgba(59, 130, 246, 0.12); color: #1d4ed8; }
-.nav-tarifas.active { background: rgba(234, 179, 8, 0.14); color: #a16207; }
-.nav-rules.active { background: rgba(139, 92, 246, 0.12); color: #6d28d9; }
-.nav-compare.active { background: rgba(20, 184, 166, 0.12); color: #0f766e; }
-.nav-export.active { background: rgba(249, 115, 22, 0.12); color: #c2410c; }
-@media (prefers-color-scheme: dark) {
-  .nav-import.active { color: #93c5fd; }
-  .nav-tarifas.active { color: #fde047; }
-  .nav-rules.active { color: #c4b5fd; }
-  .nav-compare.active { color: #5eead4; }
-  .nav-export.active { color: #fdba74; }
-}
-:root[data-theme="dark"] .nav-import.active { color: #93c5fd; }
-:root[data-theme="dark"] .nav-tarifas.active { color: #fde047; }
-:root[data-theme="dark"] .nav-rules.active { color: #c4b5fd; }
-:root[data-theme="dark"] .nav-compare.active { color: #5eead4; }
-:root[data-theme="dark"] .nav-export.active { color: #fdba74; }
-:root[data-theme="light"] .nav-import.active { color: #1d4ed8; }
-:root[data-theme="light"] .nav-tarifas.active { color: #a16207; }
-:root[data-theme="light"] .nav-rules.active { color: #6d28d9; }
-:root[data-theme="light"] .nav-compare.active { color: #0f766e; }
-:root[data-theme="light"] .nav-export.active { color: #c2410c; }
+/* Menú: sin colores por pantalla — ver bloque «Sistema de diseño común» al final. */
 
 .sidebar-footer { margin-top: auto; padding: 0.6rem 0 0.1rem; border-top: 1px solid var(--border-muted); text-align: center; }
 .sidebar-footer p { margin: 0; font-size: 0.64rem; line-height: 1.5; color: var(--pico-muted-color); white-space: nowrap; }
@@ -890,3 +864,114 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 #modalSettings .actions { margin-top: 1.5rem; }
 .tarifas-card-title { margin: 0 0 0.1rem; color: var(--pico-color); font-weight: 600; }
 .tarifas-filter-card .rules-subtitle { margin: 0 0 0.8rem; }
+
+
+/* ============================================================================
+   Sistema de diseño común — Recambios Ibiza (Rapels · Stocks · Tarifas)
+   Mismos tokens que «Gestor de Rapels y Puntos» (referencia). Ver
+   Proyectos/SISTEMA-DISENO.md. Pico sigue aportando el reset y los formularios,
+   pero con la paleta, la tipografía y las medidas de las otras apps.
+   ============================================================================ */
+:root {
+  --ri-bg: #0e0f11; --ri-surface: #16181c; --ri-surface2: #1e2128; --ri-border: #2a2d35;
+  --ri-text: #e8eaf0; --ri-text-dim: #9aa1b2; --ri-text-faint: #6b7282;
+  --ri-accent: #E20613; --ri-accent-dim: rgba(226,6,19,.12); --ri-accent-glow: rgba(226,6,19,.3);
+  --ri-green: #4caf7d; --ri-blue: #5b8def; --ri-orange: #f59e0b;
+  --ri-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-lg: 16px; --radius-md: 8px; --radius-sm: 6px;
+  --shadow-float: 0 4px 20px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3);
+  --shadow-card: none; --shadow-card-hover: 0 4px 16px rgba(226,6,19,.1);
+  --page-bg: var(--ri-bg); --surface-muted: var(--ri-surface2); --surface-muted-hover: var(--ri-border);
+  --border-muted: var(--ri-border); --text-strong: var(--ri-text);
+  --pico-font-family: var(--ri-font); --pico-font-family-sans-serif: var(--ri-font);
+  --pico-border-radius: 8px;
+  --pico-background-color: var(--ri-bg); --pico-color: var(--ri-text); --pico-muted-color: var(--ri-text-dim);
+  --pico-muted-border-color: var(--ri-border);
+  --pico-card-background-color: var(--ri-surface); --pico-card-border-color: var(--ri-border);
+  --pico-card-sectioning-background-color: var(--ri-surface2);
+  --pico-primary: var(--ri-accent); --pico-primary-background: var(--ri-accent); --pico-primary-border: var(--ri-accent);
+  --pico-primary-hover: #ff3b47; --pico-primary-hover-background: #b8050f; --pico-primary-hover-border: #b8050f;
+  --pico-primary-underline: rgba(226,6,19,.5); --pico-primary-focus: var(--ri-accent-glow); --pico-primary-inverse: #fff;
+  --pico-secondary-background: var(--ri-surface2); --pico-secondary-border: var(--ri-border);
+  --pico-secondary-hover-background: var(--ri-border); --pico-secondary-hover-border: var(--ri-accent);
+  --pico-secondary: var(--ri-text-dim); --pico-secondary-hover: var(--ri-accent); --pico-secondary-inverse: var(--ri-text);
+  --pico-form-element-background-color: var(--ri-surface2); --pico-form-element-border-color: var(--ri-border);
+  --pico-form-element-color: var(--ri-text); --pico-form-element-placeholder-color: var(--ri-text-faint);
+  --pico-form-element-active-background-color: var(--ri-surface2); --pico-form-element-active-border-color: var(--ri-accent);
+  --pico-form-element-focus-color: var(--ri-accent); --pico-form-element-disabled-background-color: var(--ri-surface2);
+  --pico-table-border-color: var(--ri-border); --pico-table-row-stripped-background-color: transparent;
+  --pico-h1-color: var(--ri-text); --pico-h2-color: var(--ri-text); --pico-h3-color: var(--ri-text);
+  --pico-h4-color: var(--ri-text); --pico-h5-color: var(--ri-text); --pico-h6-color: var(--ri-text);
+  --pico-modal-overlay-background-color: rgba(0,0,0,.6);
+  --pico-dropdown-background-color: var(--ri-surface); --pico-dropdown-border-color: var(--ri-border);
+  --pico-dropdown-hover-background-color: var(--ri-surface2);
+  /* Letra: misma escala que las otras apps (≈13 px en el cuerpo). Pico la inflaba hasta 20 px en pantallas grandes. */
+  font-size: 90%;
+}
+:root[data-theme="light"] {
+  --ri-bg: #F4F4F4; --ri-surface: #fff; --ri-surface2: #F4F4F4; --ri-border: #D8D8D8;
+  --ri-text: #002D5A; --ri-text-dim: #4a5568; --ri-text-faint: #718096;
+  --ri-green: #2e7d32; --ri-blue: #002D5A; --ri-orange: #b45309;
+  --shadow-float: 0 4px 16px rgba(15,23,42,.08), 0 1px 3px rgba(15,23,42,.06);
+  --pico-primary-hover: #b8050f; --pico-modal-overlay-background-color: rgba(0,45,90,.45);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --ri-bg: #F4F4F4; --ri-surface: #fff; --ri-surface2: #F4F4F4; --ri-border: #D8D8D8;
+    --ri-text: #002D5A; --ri-text-dim: #4a5568; --ri-text-faint: #718096;
+    --ri-green: #2e7d32; --ri-blue: #002D5A; --ri-orange: #b45309;
+    --shadow-float: 0 4px 16px rgba(15,23,42,.08), 0 1px 3px rgba(15,23,42,.06);
+    --pico-primary-hover: #b8050f;
+  }
+}
+:root[data-font-size="medium"] { font-size: 82%; }
+:root[data-font-size="small"] { font-size: 74%; }
+body { font-size: 1rem; background: var(--ri-bg); color: var(--ri-text); font-family: var(--ri-font); line-height: 1.4; }
+
+/* Layout: mismas medidas que Rapels (panel flotante 236 px, radio 16, padding 18/14) */
+.app-shell { gap: 14px; padding: 14px; }
+.sidebar { width: 236px; gap: 16px; padding: 18px 14px; background: var(--ri-surface); border: 1px solid var(--ri-border); border-radius: 16px; box-shadow: var(--shadow-float); }
+.sidebar-brand { gap: 10px; padding: 0 4px; }
+.brand-logo { width: 40px; height: 23px; color: var(--ri-text); }
+.brand-logo .ad-logo-letters { fill: var(--ri-text); transition: fill .3s; }
+.sidebar-title { font-family: var(--ri-font); font-weight: 800; font-size: 16px; line-height: 1.15; letter-spacing: -.5px; }
+.sidebar-sub { font-size: 10px; color: var(--ri-text-dim); text-transform: uppercase; letter-spacing: 0; margin-top: -1px; }
+.sidebar-nav { gap: 2px; }
+.nav-item { gap: 10px; padding: 10px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--ri-text-dim); background: none; }
+.nav-item:hover { color: var(--ri-text); background: var(--ri-surface2); }
+.nav-item.active { color: var(--ri-accent); background: var(--ri-accent-dim); }
+.nav-icon { width: 16px; height: 16px; border-radius: 0; background: none !important; color: inherit; }
+.sidebar-footer { padding: 14px 0 0; border-top: 1px solid var(--ri-border); }
+.sidebar-footer p { font-size: 10px; line-height: 1.6; color: var(--ri-text-dim); }
+.sidebar-footer strong { color: var(--ri-text); font-weight: 600; }
+.sidebar-footer .sidebar-version { display: inline-block; margin-top: 6px; padding: 2px 7px; font-size: 10px; color: var(--ri-text-faint); border: 1px solid var(--ri-border); border-radius: 6px; }
+
+/* Cabecera: título 19/700 y botones de icono 36×36 (como Rapels) */
+.app-header { padding: 4px 6px 18px; margin-bottom: 0; }
+.app-header h2 { font-size: 19px; font-weight: 700; letter-spacing: 0; }
+.icon-btn { width: 36px; height: 36px; border-radius: 8px; background: var(--ri-surface2); border: 1px solid var(--ri-border); color: var(--ri-text-dim); box-shadow: var(--shadow-float); transition: all .2s; }
+.icon-btn:hover { border-color: var(--ri-accent); color: var(--ri-accent); box-shadow: var(--shadow-float); }
+.icon-btn svg { width: 16px; height: 16px; }
+
+/* Tarjetas, botones, formularios y tablas */
+article { border-radius: 8px !important; box-shadow: none; background: var(--ri-surface); border: 1px solid var(--ri-border); }
+article h3 { font-size: 16px; font-weight: 700; }
+button, [role="button"], input[type="submit"] { font-family: var(--ri-font); font-weight: 600; font-size: 13px; border-radius: 8px; }
+button.secondary, [role="button"].secondary, button.outline, [role="button"].outline { background: var(--ri-surface2); color: var(--ri-text); border: 1px solid var(--ri-border); }
+button.secondary:hover, [role="button"].secondary:hover, button.outline:hover, [role="button"].outline:hover { border-color: var(--ri-accent); color: var(--ri-accent); }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 13px; border-radius: 8px; background: var(--ri-surface2); border: 1px solid var(--ri-border); color: var(--ri-text); }
+input:focus, select:focus, textarea:focus { border-color: var(--ri-accent) !important; box-shadow: 0 0 0 2px var(--ri-accent-dim) !important; }
+.filter-row .field label, label small { text-transform: uppercase; letter-spacing: .8px; font-size: 10px; color: var(--ri-text-dim); font-weight: 600; }
+table { font-size: 12px; }
+th { background: var(--ri-surface2); color: var(--ri-text-dim); font-size: 10px; text-transform: uppercase; letter-spacing: .8px; font-weight: 600; border-bottom: 1px solid var(--ri-border); }
+td { border-bottom: 1px solid var(--ri-border); }
+.tariff-row.head { background: var(--ri-surface2); color: var(--ri-text-dim); }
+.brand-card, .level-card { background: var(--ri-surface); border: 1px solid var(--ri-border); border-radius: 8px; box-shadow: none; }
+.brand-card:not(.pending):hover { box-shadow: var(--shadow-card-hover); }
+.format-checklist-panel { background: var(--ri-surface); border: 1px solid var(--ri-border); box-shadow: var(--shadow-float); }
+.toast { background: var(--ri-text); color: var(--ri-bg); }
+
+@media (max-width: 860px) {
+  .app-shell { padding: 0; gap: 0; }
+  .sidebar { width: 100%; border-radius: 0; border: none; border-bottom: 1px solid var(--ri-border); box-shadow: none; padding: 8px 6px; }
+}
