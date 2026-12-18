@@ -40,7 +40,14 @@ function setupHeaderActions() {
 
   const btnLogin = document.getElementById('btnLogin');
   if (btnLogin) {
-    btnLogin.title = Auth.currentUserEmail() || 'Cuenta';
+    const emailSesion = Auth.currentUserEmail() || '';
+    btnLogin.title = emailSesion || 'Cuenta';
+    const lblNombre = document.getElementById('btnLoginName');
+    if (emailSesion && lblNombre) {
+      lblNombre.textContent = emailSesion.split('@')[0].toUpperCase();
+      lblNombre.hidden = false;
+      btnLogin.classList.add('has-text');
+    }
     btnLogin.addEventListener('click', () => {
       if (confirm(`Sesión: ${Auth.currentUserEmail()}\n\n¿Cerrar sesión?`)) Auth.logout();
     });
