@@ -473,7 +473,33 @@ const ScreenExport = (() => {
   /** Carga las filas de la marca/gama/tipo elegidos y las deja listas en `rows` para
    *  pintar la tabla Y para exportar (WYSIWYG: se exporta exactamente lo que se ve aquí). */
   let previewSeq = 0;
+
+  /** Resumen de cada tipo de exportación para la tarjeta bajo los filtros (qué ofrece y cómo
+   *  se calcula). Clave = valor de `currentOption` ("kind:key"). Texto corto a propósito. */
+  const EXPORT_TYPE_INFO = {
+    'skrit:pvp': ['PVP (Skrit)', 'Excel mínimo para subir a Skrit: Marca, Referencia, Descripción, Litros, Coste de compra, PVP y PVP manual. <b>PVP</b> = coste (la base elegida en Reglas) + el margen del formato; "1+2" y "PVP Neto" sustituyen ese margen por su fórmula fija. Si pones un PVP manual, manda sobre el calculado.'],
+    'level:pvp': ['PVP (Datos)', 'Tabla completa de solo lectura para revisar antes de exportar: coste, margen, PVP calculado, ganancia y margen real. Es el mismo cálculo que PVP (Skrit).'],
+    'print:pvp': ['PVP (Imprimir)', 'PDF sin ningún coste (Referencia, Producto, Litros y PVP) para entregar a un cliente o comercial. Mismo PVP que en Skrit.'],
+    'print:netos_bonus': ['Netos Bonus (uso interno)', 'Hoja interna, nunca va a Skrit. <b>Precio</b> = coste más bajo disponible (triple-neto, si no neto-neto, si no factura) + el margen propio de Netos Bonus por formato. Solo los formatos elegidos en «Formatos a exportar».'],
+    'print:netos_gasolineras': ['Netos Gasolineras (uso interno)', 'Hoja interna de precio neto de venta para gasolineras (no admite descuentos). Se calcula como Netos Bonus: coste más bajo disponible + su margen por formato. Añade la columna «% Dto. s/ PVP»: el descuento equivalente frente al PVP de Skrit.'],
+    'list:neto_factura': ['Neto Factura (Compra)', 'Listado del coste de factura tal cual viene de la tarifa, sin ningún margen. Para consulta o auditoría.'],
+    'list:neto_neto': ['Neto Neto (Compra)', 'Listado del coste neto-neto tal cual, sin margen. Para consulta o auditoría.'],
+    'list:triple_neto': ['Neto Triple (Compra)', 'Listado del coste triple-neto tal cual, sin margen. Para consulta o auditoría.'],
+    'list:regalo_1x1': ['Valor Regalo 1+1 (Venta)', 'Lo que cuesta la caja que se regala en la promoción 1+1. <b>Valor</b> = coste por unidad (la base de coste del PVP de esa gama: factura, neto-neto o triple-neto) × unidades por caja. Solo salen los formatos con «1+2» activado en Reglas; si falta el dato de unidades por caja, no se inventa un valor.'],
+    'list:reserva_bidones': ['Valor Reserva Bidones y Cubas (Venta)', 'Solo bidones y cubas (desde 180 L o kg). <b>Valor</b> = precio de tarifa (factura) − coste neto (triple-neto si existe, si no neto-neto). Es el margen de compra que se puede usar para vender más barato u obsequiar. Sin valor si falta la tarifa o el neto.']
+  };
+
+  function renderTypeInfo() {
+    const box = $('exportTypeInfo');
+    if (!box) return;
+    const info = currentBrandId && EXPORT_TYPE_INFO[currentOption];
+    if (!info) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    box.innerHTML = `<strong>${info[0]}</strong><span>${info[1]}</span>`;
+    box.classList.remove('hidden');
+  }
+
   async function renderPreview() {
+    renderTypeInfo();
     // Cada llamada se numera y, al volver de la carga asíncrona, solo la ÚLTIMA aplica su
     // resultado: si se cambia de marca/gama mientras una carga está en curso ("Todas" lanza
     // hasta 23 a la vez), la vieja podía terminar la última y dejar en `rows` filas de la

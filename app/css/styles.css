@@ -993,3 +993,7 @@ td { border-bottom: 1px solid var(--ri-border); }
 .logo-text,.sidebar-title{line-height:20px !important}
 .logo-sub,.sidebar-sub{line-height:12px !important;margin-top:-2px !important}
 .app-shell{gap:14px;padding:14px}
+.export-type-info { display: flex; flex-direction: column; gap: 0.2rem; margin: 0 0 0.9rem; padding: 0.65rem 0.9rem; border-left: 3px solid var(--pico-primary); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--pico-primary) 8%, transparent); font-size: 0.84rem; line-height: 1.45; }
+.export-type-info strong { font-size: 0.9rem; color: var(--pico-color); }
+.export-type-info span { color: var(--pico-muted-color); }
+.export-type-info b { color: var(--pico-color); font-weight: 600; }

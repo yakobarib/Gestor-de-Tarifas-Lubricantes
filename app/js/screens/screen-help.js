@@ -202,6 +202,7 @@ const ScreenHelp = (() => {
       exportación; la tabla de previsualización muestra siempre exactamente lo que va a
       salir en el fichero.</p>
       <h4>Tipos de exportación</h4>
+      <p>Al elegir un tipo, una tarjeta bajo los filtros resume qué ofrece y cómo se calcula.</p>
       <ul>
         <li><strong>PVP (Datos)</strong>: la tabla completa, de solo lectura — margen,
         PVP calculado, ganancia y margen real. Úsala para revisar antes de exportar; el

@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.90] — 2026-12-21
+
+### Añadido
+- Exportación: tarjeta bajo los filtros que, según el tipo de exportación elegido, resume qué ofrece y cómo se calcula (PVP, Netos, listados de compra, Valor Regalo 1+1, Valor Reserva).
+
 ## [v1.0.89] — 2026-12-15
 
 ### Cambiado
