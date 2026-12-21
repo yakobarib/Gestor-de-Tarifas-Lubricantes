@@ -74,8 +74,12 @@
         // Aceites: los 3 últimos dígitos de la ref son el formato (5, 208, 1000…).
         liters = Parser.litersFromRefSuffix(ref) ?? Parser.extractLiters(description);
       }
+      // Aceites (normal/standard): nombre final "<producto> <N>L", sin "AD" delante lo traiga la
+      // tarifa o no (ver Parser.adPartsOilName).
+      const finalDescription = (gama === 'normal' || gama === 'standard')
+        ? Parser.adPartsOilName(gama, description, liters) : description;
       const row = {
-        ref, description, liters,
+        ref, description: finalDescription, liters,
         formatKey: Parser.formatKey(liters),
         costPerPack: price,
         fam: gama === 'normal' || gama === 'standard' ? '06' : (String(r[idx.familia] || '').trim() || null),

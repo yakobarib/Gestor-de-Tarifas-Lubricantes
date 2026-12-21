@@ -34,6 +34,18 @@
     return { costeName, stdName, scName };
   }
 
+  /** Fija el nombre final ("<producto> <N>L", ver Parser.adPartsOilName) de las filas de una hoja
+   *  de gama. El producto viene UNA vez por familia y vale para todas las refs con el mismo prefijo
+   *  numérico (741005, 741020, 741050… → "STANDARD SC 5W30"): se busca primero por prefijo y, si
+   *  no, se usa el arrastre por orden de filas. Los litros salen de la ref. */
+  function finishOilRows(rows, gama, famBase) {
+    for (const r of rows) {
+      const base = famBase.get(Parser.adPartsFamilyPrefix(r.ref)) || r._base || '';
+      r.description = Parser.adPartsOilName(gama, base, r.liters);
+      delete r._base;
+    }
+  }
+
   function readADPartsAceiteRaw(workbook) {
     const tarifaRaw = sheetRows(workbook, 'Tarifa');
     const tarifaByRef = new Map();
@@ -79,7 +91,7 @@
         const fam = AD_PARTS_FAM_BY_FAMILIA[tInfo.familia] || '06';
         out.push({
           ref: ref,
-          description: tInfo.description || '',
+          description: Parser.adPartsOilName(gama, tInfo.description, liters),
           liters,
           formatKey: Parser.formatKey(liters),
           costPerPack: price,
@@ -111,23 +123,29 @@
       const h = findRefHeader(rawCoste);
       if (h) {
         let lastProduct = null;
+        const famBase = new Map(), outRows = [];
         for (let i = h.headerIdx + 1; i < rawCoste.length; i++) {
           const r = rawCoste[i];
           if (!r) continue;
           const refRaw = r[h.colRef];
           if (refRaw == null) continue;
-          if (h.colProd >= 0 && r[h.colProd]) lastProduct = Parser.cleanDescription(r[h.colProd]);
+          if (h.colProd >= 0 && r[h.colProd]) {
+            lastProduct = Parser.cleanDescription(r[h.colProd]);
+            famBase.set(Parser.adPartsFamilyPrefix(String(refRaw).replace(/\./g, '').trim()), lastProduct);
+          }
           const cost = r[h.colCost];
           if (typeof cost !== 'number' || !isFinite(cost)) continue;
           const ref = String(refRaw).replace(/\./g, '').trim();
           const envaseTxt = h.colEnvase >= 0 ? r[h.colEnvase] : null;
           const liters = Parser.litersFromRefSuffix(ref) ?? Parser.extractLiters(String(envaseTxt || ''));
-          rows.push({
-            ref: ref, description: lastProduct || '', liters,
+          outRows.push({
+            ref: ref, _base: lastProduct || '', liters,
             formatKey: Parser.formatKey(liters), costPerPack: cost, fam: '06',
             gama: 'normal', litersDetected: liters != null
           });
         }
+        finishOilRows(outRows, 'normal', famBase);
+        rows.push(...outRows);
       }
     }
 
@@ -137,6 +155,7 @@
     if (rawStd) {
       const h = findRefHeader(rawStd);
       if (h) {
+        const famBase = new Map(), outRows = [];
         for (let i = h.headerIdx + 1; i < rawStd.length; i++) {
           const r = rawStd[i];
           if (!r) continue;
@@ -150,12 +169,15 @@
           const liters = (typeof envaseVal === 'number')
             ? envaseVal
             : (Parser.litersFromRefSuffix(ref) ?? Parser.extractLiters(desc));
-          rows.push({
-            ref: ref, description: desc, liters,
+          if (desc) famBase.set(Parser.adPartsFamilyPrefix(ref), desc);
+          outRows.push({
+            ref: ref, _base: desc, liters,
             formatKey: Parser.formatKey(liters), costPerPack: cost, fam: '06',
             gama: 'standard', litersDetected: liters != null
           });
         }
+        finishOilRows(outRows, 'standard', famBase);
+        rows.push(...outRows);
       }
     }
 
@@ -167,23 +189,29 @@
       const h = findRefHeader(rawSc);
       if (h) {
         let lastProduct = null;
+        const famBase = new Map(), outRows = [];
         for (let i = h.headerIdx + 1; i < rawSc.length; i++) {
           const r = rawSc[i];
           if (!r) continue;
           const refRaw = r[h.colRef];
           if (refRaw == null) continue;
-          if (h.colProd >= 0 && r[h.colProd]) lastProduct = Parser.cleanDescription(r[h.colProd]);
+          if (h.colProd >= 0 && r[h.colProd]) {
+            lastProduct = Parser.cleanDescription(r[h.colProd]);
+            famBase.set(Parser.adPartsFamilyPrefix(String(refRaw).replace(/\./g, '').trim()), lastProduct);
+          }
           const cost = r[h.colCost];
           if (typeof cost !== 'number' || !isFinite(cost)) continue;
           const ref = String(refRaw).replace(/\./g, '').trim();
           const envaseTxt = h.colEnvase >= 0 ? r[h.colEnvase] : null;
           const liters = Parser.litersFromRefSuffix(ref) ?? Parser.extractLiters(String(envaseTxt || ''));
-          rows.push({
-            ref: ref, description: lastProduct || '', liters,
+          outRows.push({
+            ref: ref, _base: lastProduct || '', liters,
             formatKey: Parser.formatKey(liters), costPerPack: cost, fam: '06',
             gama: 'sportcar', litersDetected: liters != null
           });
         }
+        finishOilRows(outRows, 'sportcar', famBase);
+        rows.push(...outRows);
       }
     }
 

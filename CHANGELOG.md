@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.93] — 2026-12-21
+
+### Cambiado
+- **AD Parts (aceites)**: la importación genera el nombre completo de cada referencia: el nombre de la familia (una sola vez en la tarifa) se reparte a todas sus refs y se le añaden los litros sacados de la ref («STANDARD SC 5W30 5L»). Quita el «AD» delante si la tarifa lo trae, normaliza los litros escritos de otra forma («5LT», «1000L.»), y asegura «SPORT CAR»/«STANDARD» delante en esas gamas (corrige «SPOT CAR»).
+- Datos: «SPOT CAR 85W140» corregido a «SPORT CAR» y «AD» eliminado de los nombres en bruto de AD Parts. Copia de seguridad previa en Neon.
+
 ## [v1.0.92] — 2026-12-21
 
 ### Cambiado

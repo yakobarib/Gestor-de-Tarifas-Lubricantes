@@ -102,6 +102,38 @@ const Parser = (() => {
     return isFinite(n) ? n : null;
   }
 
+  /**
+   * Prefijo de familia de una ref de aceite AD Parts: la ref sin los dígitos del formato.
+   * "741020" → "741", "7411000" → "741" (1000 L = 4 dígitos), "19005" → "19". Las tarifas AD
+   * traen el nombre del producto una sola vez, en la 1ª fila de la familia, y vale para todas
+   * las refs que comparten este prefijo.
+   */
+  function adPartsFamilyPrefix(ref) {
+    const d = String(ref || '').replace(/[^\d]/g, '');
+    if (d.length <= 3) return d;
+    return d.endsWith('000') ? d.slice(0, -4) : d.slice(0, -3);
+  }
+
+  /**
+   * Nombre final de un aceite AD Parts: "<producto> <N>L". La tarifa nunca trae los litros fiables
+   * en el nombre (salen de la ref), y a veces trae el "AD" delante y a veces no, y los litros
+   * escritos de mil formas ("5LT", "1000L.", "208 LT"): se filtra todo y se genera igual siempre.
+   *   normal   → SDX 10W40 5L        (sin "AD" delante, lo traiga la tarifa o no)
+   *   standard → STANDARD 75W80 5L
+   *   sportcar → SPORT CAR SC 5W30 5L   (corrige "SPOT CAR")
+   * Es idempotente.
+   */
+  function adPartsOilName(gama, baseName, liters) {
+    let n = String(baseName || '').replace(/\xa0/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+    if (!n) return '';
+    n = n.replace(/\s+\d+(?:[.,]\d+)?\s*(?:LTS?|KG|L)\.?$/, '');       // litros finales: 5L, 5LT, 208 LT, 1000L.
+    n = n.replace(/[\s\-]+$/, '').replace(/^AD\s+/, '').replace(/^SPOT\s+CAR\b/, 'SPORT CAR');
+    if (!n) return '';
+    if (gama === 'sportcar' && !/^SPORT CAR\b/.test(n)) n = 'SPORT CAR ' + n;
+    if (gama === 'standard' && !/^STANDARD\b/.test(n)) n = 'STANDARD ' + n;
+    return liters != null && isFinite(liters) ? `${n} ${liters}L` : n;
+  }
+
   /** Texto de cualquier tarifa de SALIDA (Excel/PDF/pantalla) en mayúsculas — homogeneiza
    *  entre marcas que entran con distinta capitalización (ver ADR 0034). No toca los
    *  datos del maestro, solo se aplica en el punto de salida. */
@@ -115,5 +147,5 @@ const Parser = (() => {
     return String(s ?? '').toUpperCase().replace(/\s+/g, '');
   }
 
-  return { extractLiters, formatKey, formatLabel, cleanDescription, litersFromRefSuffix, upperOut, upperRef };
+  return { extractLiters, formatKey, formatLabel, cleanDescription, litersFromRefSuffix, adPartsFamilyPrefix, adPartsOilName, upperOut, upperRef };
 })();

@@ -64,6 +64,13 @@ const ScreenHelp = (() => {
         dos columnas, y actualiza el coste triple-neto de las referencias que ya tengas
         importadas (no crea una tarifa nueva ni cambia la fecha de la tarjeta). También
         saca su resumen: referencias actualizadas, sin emparejar y variación media.</li>
+        <li><strong>AD Parts · nombres de los aceites</strong>: la tarifa trae el nombre una
+        sola vez por familia (por ejemplo el de 741xxx vale para todas las referencias 741005,
+        741020…) y nunca los litros. La app reparte el nombre a toda la familia, saca los litros de
+        la referencia y deja el nombre como «PRODUCTO 5L». Si la tarifa trae «AD» delante (unas
+        veces sí y otras no) o los litros escritos de otra forma («5LT», «1000L.»), lo quita; en
+        Sport Car garantiza «SPORT CAR» delante y en Standard «STANDARD». Las descripciones que ya
+        están validadas en el maestro mandan sobre esto.</li>
         <li><strong>Repsol</strong>: la variante "con aportaciones" rellena a la vez
         factura, neto-neto y triple-neto en la misma importación.</li>
       </ul>
