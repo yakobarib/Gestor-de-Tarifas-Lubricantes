@@ -92,7 +92,8 @@ const AdPartsTripleNeto = (() => {
       const refRaw = r[header.idxRef];
       if (refRaw == null || String(refRaw).trim() === '') continue;
       stats.refRows++;
-      if (header.idxDesc >= 0 && r[header.idxDesc]) lastDesc = Parser.cleanDescription(r[header.idxDesc]);
+      // Los rótulos entre paréntesis («(AD STANDARD)», «(Sport Car)») marcan la gama, no son una descripción.
+      if (header.idxDesc >= 0 && r[header.idxDesc] && !/^\s*\(.*\)\s*$/.test(String(r[header.idxDesc]))) lastDesc = Parser.cleanDescription(r[header.idxDesc]);
       const cost = r[header.idxCurrent];
       if (typeof cost !== 'number' || !isFinite(cost)) {
         stats.nonNumeric++;

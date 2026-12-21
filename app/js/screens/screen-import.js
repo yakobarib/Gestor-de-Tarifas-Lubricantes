@@ -250,7 +250,9 @@ const ScreenImport = (() => {
       const byGama = new Map();
       for (const m of matched) {
         if (!byGama.has(m.gama)) byGama.set(m.gama, []);
-        byGama.get(m.gama).push(m.row);
+        // Solo la ref y su triple-neto: la descripción, litros y formato del fichero de triple-neto no
+        // son fiables (col. A trae rótulos como «(AD STANDARD)») y pisaban los de la tarifa de factura.
+        byGama.get(m.gama).push({ ref: m.row.ref, costTripleNeto: m.row.costTripleNeto });
       }
       for (const [gama, rows] of byGama) await MasterDB.putRows(brandId, gama, rows, 'factura');
       $('loadStatus').innerHTML = `<small class="muted">✓ Triple-neto (<strong>${escapeHtml(String(parsed.monthLabel))}</strong>): ` +

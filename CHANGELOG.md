@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.91] — 2026-12-21
+
+### Corregido
+- AD Parts: importar el fichero de triple-neto ya no cambia descripciones, litros ni formato de las referencias; solo actualiza su triple-neto. Antes pisaba la descripción con el rótulo de la columna A («(AD STANDARD)», «(Sport Car)»).
+- AD Parts: restauradas en el maestro las descripciones de 32 referencias (Standard 741, 751, 761, 801, 811, 821 y Sport Car 274–277), p. ej. «AD STANDARD SC 5W30».
+
 ## [v1.0.90] — 2026-12-21
 
 ### Añadido
