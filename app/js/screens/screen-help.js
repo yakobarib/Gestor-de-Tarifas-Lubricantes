@@ -234,7 +234,8 @@ const ScreenHelp = (() => {
         el coste tal cual, sin ningún margen — para consulta o auditoría.</li>
         <li><strong>Valor Regalo 1+1</strong>: solo aparece si algún formato tiene
         activado "1+2" en Reglas — el coste de la caja que se regala en esa promoción,
-        para saber cuánto "cuesta" cada 1+1.</li>
+        para saber cuánto "cuesta" cada 1+1. Solo salen (en pantalla y en el fichero) las
+        referencias de esos formatos; las demás no se muestran ni cuentan como error.</li>
       </ul>
       <h4>Filtros</h4>
       <p>Busca por referencia/producto, filtra por formato o por estado (nueva/estable) —

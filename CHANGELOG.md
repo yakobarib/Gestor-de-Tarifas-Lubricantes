@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.94] — 2026-12-21
+
+### Cambiado
+- **Exportación · Valor Regalo 1+1**: la vista previa enseña solo las referencias con valor de regalo (las mismas que lleva el Excel/PDF, que ya excluía el resto) y ya no cuenta las demás como «sin precio».
+
 ## [v1.0.93] — 2026-12-21
 
 ### Cambiado

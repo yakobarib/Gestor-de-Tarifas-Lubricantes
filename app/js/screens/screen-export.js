@@ -501,7 +501,7 @@ const ScreenExport = (() => {
     'list:neto_factura': ['Neto Factura (Compra)', 'Listado del coste de factura tal cual viene de la tarifa, sin ningún margen. Para consulta o auditoría.'],
     'list:neto_neto': ['Neto Neto (Compra)', 'Listado del coste neto-neto tal cual, sin margen. Para consulta o auditoría.'],
     'list:triple_neto': ['Neto Triple (Compra)', 'Listado del coste triple-neto tal cual, sin margen. Para consulta o auditoría.'],
-    'list:regalo_1x1': ['Valor Regalo 1+1 (Venta)', 'Lo que cuesta la caja que se regala en la promoción 1+1. <b>Valor</b> = coste por unidad (la base de coste del PVP de esa gama: factura, neto-neto o triple-neto) × unidades por caja. Solo salen los formatos con «1+2» activado en Reglas; si falta el dato de unidades por caja, no se inventa un valor.'],
+    'list:regalo_1x1': ['Valor Regalo 1+1 (Venta)', 'Lo que cuesta la caja que se regala en la promoción 1+1. <b>Valor</b> = coste por unidad (la base de coste del PVP de esa gama: factura, neto-neto o triple-neto) × unidades por caja. Solo salen las referencias de los formatos con «1+2» activado en Reglas (el resto ni se muestra ni se exporta); si falta el dato de unidades por caja, no se inventa un valor.'],
     'list:reserva_bidones': ['Valor Reserva Bidones y Cubas (Venta)', 'Solo bidones y cubas (desde 180 L o kg). <b>Valor</b> = precio de tarifa (factura) − coste neto (triple-neto si existe, si no neto-neto). Es el margen de compra que se puede usar para vender más barato u obsequiar. Sin valor si falta la tarifa o el neto.']
   };
 
@@ -562,7 +562,6 @@ const ScreenExport = (() => {
     if (kind === 'list' && key === 'regalo_1x1') {
       // Sin columna Estado: el Excel exportado tampoco la tiene (ver ADR 0034, WYSIWYG).
       thead.innerHTML = `<tr><th>Marca</th><th>Referencia</th><th class="prod">Producto</th><th class="num liters">Litros</th><th class="num">Valor Regalo 1+1</th></tr>`;
-      updateCountBox(visible.length, rows.length);
       const levelCache = {};
       const levelFor = (gama) => (gama in levelCache) ? levelCache[gama] : (levelCache[gama] = pvpLevelFor(currentBrandId, gama));
       const tally = newErrorTally();
@@ -574,6 +573,10 @@ const ScreenExport = (() => {
         const level = levelFor(currentGama === '__all__' ? r.gama : currentGama);
         r._regaloValue = regaloValueFor(r, level, currentBrandId); // se reutiliza tal cual al exportar (WYSIWYG)
       }
+      // Solo las filas con valor: el Excel/PDF tampoco lleva las demás (formatos sin «1+2» en Reglas
+      // o sin unidades por caja) — ni son un error de la tarifa, así que no se cuentan como «sin precio».
+      visible = visible.filter(r => r._regaloValue != null);
+      updateCountBox(visible.length, rows.length);
       for (const r of visible.slice(0, 500)) {
         const value = r._regaloValue;
         trackRowErrors(tally, r, value == null);
@@ -585,11 +588,11 @@ const ScreenExport = (() => {
           <td class="num liters">${r.liters ?? '—'}</td>
           <td class="num">${formatEur(value)}</td>
         `;
-        if (value == null) tr.className = 'warn';
         frag.appendChild(tr);
       }
       tbody.innerHTML = '';
       tbody.appendChild(frag);
+      if (!visible.length) tbody.innerHTML = '<tr><td colspan="5" class="muted" style="font-style:italic;">Ninguna referencia visible tiene valor de regalo (formatos con «1+2» activado en Reglas y unidades por caja).</td></tr>';
       renderErrorsBox(tally);
       return;
     }
