@@ -205,10 +205,14 @@ const ScreenHelp = (() => {
       <p>Al elegir un tipo, una tarjeta bajo los filtros resume qué ofrece y cómo se calcula.</p>
       <ul>
         <li><strong>PVP (Datos)</strong>: la tabla completa, de solo lectura — margen,
-        PVP calculado, ganancia y margen real. Úsala para revisar antes de exportar; el
-        PVP manual se edita desde PVP (Skrit), no desde aquí.</li>
+        PVP calculado, ganancia y margen real. «Coste/envase» es el coste real del que sale
+        el PVP (factura, neto-neto o triple-neto; la etiqueta y el aviso al pasar el ratón lo
+        indican) y ganancia y margen real se calculan con él. «Margen Skrit» es ese mismo
+        PVP sobre el coste de factura, que es lo que recibe Skrit. Úsala para revisar antes
+        de exportar; el PVP manual se edita desde PVP (Skrit), no desde aquí.</li>
         <li><strong>PVP (Skrit)</strong>: el Excel mínimo tal cual se sube a Skrit —
-        Marca, Referencia, Descripción, Litros, Coste de compra, PVP y PVP manual (para
+        Marca, Referencia, Descripción, Litros, Coste factura (siempre el de factura, aunque
+        el PVP salga del triple-neto — así lo necesita Skrit), PVP y PVP manual (para
         forzar un precio distinto en una ref concreta — bórralo y pulsa Tab o Intro para
         volver al cálculo automático).</li>
         <li><strong>PVP (Imprimir)</strong>: un PDF sin ningún coste (solo Referencia,

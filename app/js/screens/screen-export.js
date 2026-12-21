@@ -254,6 +254,22 @@ const ScreenExport = (() => {
     return costPerUnit * unitsPerBox;
   }
 
+  /** De qué coste sale el PVP de una fila según la regla del nivel (cascada o coste base):
+   *  valor, etiqueta corta y texto del aviso. Sin coste válido: value null y aviso de por qué no hay PVP. */
+  function costSourceInfo(row, level) {
+    const fields = (level.costCascade && level.costCascade.length) ? level.costCascade : [level.baseCostField || 'costPerPack'];
+    const names = { costFactura: ['Factura', 'Fact.'], costNetoNeto: ['Neto-neto', 'N-N'], costTripleNeto: ['Triple neto', 'T-N'] };
+    for (const f of fields) {
+      const v = row[f];
+      if (typeof v === 'number' && isFinite(v) && v > 0) {
+        const n = names[f] || [f, f];
+        return { value: v, tag: n[1], title: `El PVP está calculado sobre el coste ${n[0].toLowerCase()}` };
+      }
+    }
+    const first = names[fields[0]] ? names[fields[0]][0].toLowerCase() : fields[0];
+    return { value: null, tag: '', title: `Sin coste ${first} para calcular el PVP (se muestra la factura)` };
+  }
+
   function saveManualOverride(brandId, gama, levelId, ref, value) {
     const found = loadRawLevel(brandId, gama, levelId);
     if (!found) return;
@@ -477,8 +493,8 @@ const ScreenExport = (() => {
   /** Resumen de cada tipo de exportación para la tarjeta bajo los filtros (qué ofrece y cómo
    *  se calcula). Clave = valor de `currentOption` ("kind:key"). Texto corto a propósito. */
   const EXPORT_TYPE_INFO = {
-    'skrit:pvp': ['PVP (Skrit)', 'Excel mínimo para subir a Skrit: Marca, Referencia, Descripción, Litros, Coste de compra, PVP y PVP manual. <b>PVP</b> = coste (la base elegida en Reglas) + el margen del formato; "1+2" y "PVP Neto" sustituyen ese margen por su fórmula fija. Si pones un PVP manual, manda sobre el calculado.'],
-    'level:pvp': ['PVP (Datos)', 'Tabla completa de solo lectura para revisar antes de exportar: coste, margen, PVP calculado, ganancia y margen real. Es el mismo cálculo que PVP (Skrit).'],
+    'skrit:pvp': ['PVP (Skrit)', 'Excel mínimo para subir a Skrit: Marca, Referencia, Descripción, Litros, Coste factura, PVP y PVP manual. El coste que lleva es <b>siempre el de factura</b>, aunque el PVP se haya calculado sobre neto-neto o triple-neto (Skrit calcula sus márgenes con la factura). <b>PVP</b> = coste (la base elegida en Reglas) + el margen del formato; "1+2" y "PVP Neto" sustituyen ese margen por su fórmula fija. Si pones un PVP manual, manda sobre el calculado.'],
+    'level:pvp': ['PVP (Datos)', 'Tabla completa de solo lectura para revisar antes de exportar. <b>Coste/envase</b> es el coste real del que sale el PVP (factura, neto-neto o triple-neto, con una etiqueta y aviso al pasar el ratón); ganancia y <b>margen real</b> se calculan con él. <b>Margen Skrit</b> es el mismo PVP sobre el coste de factura, que es lo que recibe Skrit. Mismo PVP que PVP (Skrit).'],
     'print:pvp': ['PVP (Imprimir)', 'PDF sin ningún coste (Referencia, Producto, Litros y PVP) para entregar a un cliente o comercial. Mismo PVP que en Skrit.'],
     'print:netos_bonus': ['Netos Bonus (uso interno)', 'Hoja interna, nunca va a Skrit. <b>Precio</b> = coste más bajo disponible (triple-neto, si no neto-neto, si no factura) + el margen propio de Netos Bonus por formato. Solo los formatos elegidos en «Formatos a exportar».'],
     'print:netos_gasolineras': ['Netos Gasolineras (uso interno)', 'Hoja interna de precio neto de venta para gasolineras (no admite descuentos). Se calcula como Netos Bonus: coste más bajo disponible + su margen por formato. Añade la columna «% Dto. s/ PVP»: el descuento equivalente frente al PVP de Skrit.'],
@@ -654,7 +670,7 @@ const ScreenExport = (() => {
       for (const r of visible.slice(0, 500)) {
         const level = levelFor(r.gama);
         const c = level ? Pricing.compute(r, level) : { pvp: null };
-        const cost = level ? Pricing.resolveCost(r, level) : null;
+        const cost = r.costFactura != null ? r.costFactura : null;   // Skrit: siempre coste de factura
         const isBigContainer = !!bigContainerFor(r.gama)[r.formatKey];
         trackRowErrors(tally, r, c.pvp == null);
         const tr = document.createElement('tr');
@@ -738,7 +754,7 @@ const ScreenExport = (() => {
       <tr>
         <th>Ref</th><th>Estado</th><th class="prod">Producto</th><th class="num liters">Litros</th>
         <th class="num">Coste/envase</th><th class="num">% Margen</th><th class="num">PVP envase</th>
-        <th class="num">Ganancia €</th><th class="num">Margen real</th>
+        <th class="num">Ganancia €</th><th class="num">Margen real</th><th class="num" title="Margen que calcula Skrit: con el PVP y el coste de FACTURA, que es el que recibe">Margen Skrit</th>
       </tr>`;
     const byGama = currentGama === '__all__' ? loadLevelsByGama(currentBrandId, brand.gamas) : null;
     const levelCache = {};
@@ -759,11 +775,17 @@ const ScreenExport = (() => {
       const tr = document.createElement('tr');
       if (!level) {
         trackRowErrors(tally, r, true);
-        tr.innerHTML = `<td>${escapeHtml(Parser.upperRef(r.ref))}</td><td></td><td class="prod" title="${escapeHtml(r.description)}">${escapeHtml(truncate(exportDescription(r), 60))}</td><td class="num liters">${r.liters ?? '—'}</td><td class="num">${formatEur(r.costFactura)}</td><td colspan="4" class="muted" style="font-style:italic;">nivel no configurado en esta gama</td>`;
+        tr.innerHTML = `<td>${escapeHtml(Parser.upperRef(r.ref))}</td><td></td><td class="prod" title="${escapeHtml(r.description)}">${escapeHtml(truncate(exportDescription(r), 60))}</td><td class="num liters">${r.liters ?? '—'}</td><td class="num">${formatEur(r.costFactura)}</td><td colspan="5" class="muted" style="font-style:italic;">nivel no configurado en esta gama</td>`;
         frag.appendChild(tr);
         continue;
       }
       const c = Pricing.compute(r, level);
+      // Coste/envase = el coste REAL del que sale el PVP (factura, neto-neto o triple-neto, según
+      // la regla de la gama); ganancia y margen real ya se calculan con él. "Margen Skrit" es el
+      // que verá Skrit: mismo PVP sobre el coste de FACTURA (es lo que recibe).
+      const src = costSourceInfo(r, level);
+      const skritMargin = (c.pvp != null && c.pvp > 0 && typeof r.costFactura === 'number' && r.costFactura > 0)
+        ? Pricing.realMargin(r.costFactura, c.pvp) : null;
       trackRowErrors(tally, r, c.pvp == null);
       const classes = [];
       if (!r.litersDetected) classes.push('warn');
@@ -778,11 +800,12 @@ const ScreenExport = (() => {
         <td>${statusChip}</td>
         <td class="prod" title="${escapeHtml(r.description)}">${escapeHtml(truncate(exportDescription(r), 60))}</td>
         <td class="num liters">${r.liters ?? '—'}</td>
-        <td class="num">${formatEur(r.costFactura)}</td>
+        <td class="num" title="${escapeHtml(src.title)}">${formatEur(src.value != null ? src.value : r.costFactura)}${src.tag ? ` <span class="cost-src">${escapeHtml(src.tag)}</span>` : ''}</td>
         <td class="num">${c.marginPct != null ? c.marginPct.toFixed(1) + '%' : '—'}</td>
         <td class="num" title="${escapeHtml(pvpTitle)}"><strong${c.isManual ? ' style="color:#1a6bcf;"' : ''}>${formatEur(c.pvp)}</strong></td>
         <td class="num">${formatEur(c.gain)}</td>
         <td class="num">${c.realMarginPct != null ? c.realMarginPct.toFixed(1) + '%' : '—'}</td>
+        <td class="num" title="PVP sobre el coste de factura (lo que ve Skrit)">${skritMargin != null ? skritMargin.toFixed(1) + '%' : '—'}</td>
       `;
       frag.appendChild(tr);
     }

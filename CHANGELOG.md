@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.92] — 2026-12-21
+
+### Cambiado
+- **PVP (Skrit)**: la columna COSTE FACTURA lleva siempre el coste de factura, aunque el PVP se calcule sobre neto-neto o triple-neto (antes mostraba el coste usado para el PVP). El PVP no cambia.
+- **PVP (Datos)**: «Coste/envase» muestra el coste real del que sale el PVP (factura, neto-neto o triple-neto) con una etiqueta y un aviso al pasar el ratón; ganancia y margen real ya se calculaban con él. Nueva columna «Margen Skrit»: el mismo PVP sobre el coste de factura.
+
 ## [v1.0.91] — 2026-12-21
 
 ### Corregido

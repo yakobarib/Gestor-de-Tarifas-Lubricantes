@@ -237,12 +237,14 @@ const ExcelWriter = (() => {
       const level = resolveLevel(r) || {};
       const c = Pricing.compute(r, level);
       if (c.pvp == null) continue; // sin coste base para este nivel
-      const cost = Pricing.resolveCost(r, level);
+      // COSTE FACTURA: SIEMPRE el coste de factura, venga el PVP del coste que venga (factura,
+      // neto-neto o triple-neto): Skrit calcula sus márgenes con la factura. El PVP no cambia.
+      const cost = r.costFactura;
       const isBigContainer = !!(resolveBigContainer(r) || {})[r.formatKey];
       body.push([
         brandAbbr, exportRef(r.ref, brandAbbr), exportDescription(r), r.liters || null,
         Parser.upperOut(r.fam || ''), familiaSkritFor(brandAbbr, r.liters), isBigContainer ? 'SÍ' : '',
-        typeof cost === 'number' ? cost : null, c.pvp
+        typeof cost === 'number' && isFinite(cost) ? cost : null, c.pvp
       ]);
     }
     return {
