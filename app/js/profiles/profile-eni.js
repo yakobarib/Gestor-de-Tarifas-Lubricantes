@@ -48,15 +48,17 @@
   }
 
   /** "5 lts." / "20 lts." / "125 ml." / "180 kgs." / número pelado en kg (bug de origen) → litros. */
-  function parseLitrosKg(cellValue) {
-    if (typeof cellValue === 'number') return kgToLiters(cellValue); // único caso visto: kg sin unidad
+  function parseLitrosKg(cellValue, esGrasa) {
+    // Grasas: el formato son los kilos reales del envase, sin convertir a litros (ADR 0104).
+    const deKg = (kg) => esGrasa ? kg : kgToLiters(kg);
+    if (typeof cellValue === 'number') return deKg(cellValue); // único caso visto: kg sin unidad
     if (typeof cellValue !== 'string') return null;
     const m = cellValue.trim().match(/^([\d.,]+)\s*(kgs?|lts?|ml)\.?\s*$/i);
     if (!m) return null;
     const num = parseFloat(m[1].replace(',', '.'));
     const unit = m[2].toLowerCase();
     if (unit === 'ml') return num / 1000;
-    if (unit[0] === 'k') return kgToLiters(num);
+    if (unit[0] === 'k') return deKg(num);
     return num; // lt / lts
   }
 
@@ -113,7 +115,7 @@
       const price = (typeof tarifa2 === 'number' && isFinite(tarifa2)) ? tarifa2 : tarifa1;
       if (typeof price !== 'number' || !isFinite(price)) continue;
 
-      const liters = idxLitrosKg >= 0 ? parseLitrosKg(r[idxLitrosKg]) : null;
+      const liters = idxLitrosKg >= 0 ? parseLitrosKg(r[idxLitrosKg], gamaId === 'grasas') : null;
       const name = Parser.cleanDescription(String(productoRaw).replace(/^\s*eni\s+/i, ''));
       const description = liters != null ? `${name} ${formatLitersSuffix(liters)}` : name;
       const udsPorEnvase = idxUdsPorEnvase >= 0 ? r[idxUdsPorEnvase] : null;

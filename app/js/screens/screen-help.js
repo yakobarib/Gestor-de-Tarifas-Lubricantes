@@ -74,6 +74,8 @@ const ScreenHelp = (() => {
         <li><strong>Castrol</strong>: vale tanto el fichero que manda AD Parts (columna MARCA) como
         el de Castrol, aunque se llame «TARIFA AD … CASTROL»: trae factura, neto-neto y
         triple-neto, y las grasas se calculan por kilo.</li>
+        <li><strong>Grasas</strong>: el formato son los kilos reales del envase (18, 25, 180 o 185
+        según el fabricante), no su equivalente en litros.</li>
         <li><strong>Repsol</strong>: la variante "con aportaciones" rellena a la vez
         factura, neto-neto y triple-neto en la misma importación.</li>
       </ul>

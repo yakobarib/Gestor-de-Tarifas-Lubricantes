@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.97] — 2026-12-22
+
+### Cambiado
+- **Grasas en kilos reales** (ADR 0104): los lectores de Castrol y Eni ya no convierten los kilos a litros. Corregidas en el maestro 6 referencias de Castrol y 9 bidones de Eni; añadidas las reglas de 180 kg (Castrol) y 185 kg (Eni) con los mismos márgenes que tenían.
+
 ## [v1.0.96] — 2026-12-22
 
 ### Corregido

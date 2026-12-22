@@ -24,10 +24,8 @@
    bidones/cubas, pero no en cajas). Por eso se prioriza el litraje ya
    verificado del maestro compartido (MasterCache, por ref) cuando existe;
    solo se deriva de la descripción (patrón "NxM<unidad>", igual que Repsol)
-   para referencias nuevas aún sin verificar. kg/g se convierten con la tabla
-   de equivalencias de Castrol (18kg=20L, 180kg=208L —los bidones de esta
-   marca son de 208L, no 205L—, 0,4kg=400ML, 25kg=25L —envase de grasa,
-   confirmado por Yako—).
+   para referencias nuevas aún sin verificar. En las grasas el formato son los kilos reales del
+   envase, sin convertir a litros (ADR 0104).
 
    Descripción: se limpia quitando el paréntesis final tipo "(C)" y la
    unidad de compra (todo lo que va después de la primera coma), y se le
@@ -48,8 +46,9 @@
     return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   }
 
-  // Envases estándar de Castrol en kg/g → litros. Confirmado por Yako (25kg = 25L).
-  const KG_TO_L_DESC = { 0.4: 0.4, 18: 20, 25: 25, 180: 208 };
+  // Envases de grasa conocidos, en kg. El formato de una grasa son sus KILOS reales, sin
+  // convertir a litros (ADR 0104). Un peso fuera de la lista no se adivina.
+  const KG_ENVASES = [0.4, 18, 25, 180, 185];
 
   function formatLitersSuffix(liters) {
     if (liters < 1) return `${Math.round(liters * 1000)}ML`;
@@ -87,18 +86,16 @@
       num = parseFloat(m[1].replace(',', '.'));
       isKg = /^K/i.test(m[2]);
     }
-    const liters = isKg ? (KG_TO_L_DESC[num] != null ? KG_TO_L_DESC[num] : null) : num;
+    const liters = isKg && !KG_ENVASES.includes(num) ? null : num;
     return { liters, units: liters != null ? units : null };
   }
 
-  /** Kilos del envase de una grasa ("18K B5" → 18, "12X.4K" → 0,4). Si la descripción no los
-   *  dice, se deshace la equivalencia kg→L. Las grasas se tarifan en €/kg: su coste es
-   *  precio × KILOS, no × litros (18 kg = 20 L aquí, y multiplicar por 20 lo encarecía un 11 %). */
+  /** Kilos del envase de una grasa ("18K B5" → 18, "12X.4K" → 0,4). Las grasas se tarifan en
+   *  €/kg: su coste es precio × los kilos que dice la tarifa, aunque el maestro tenga el bidón
+   *  con otro nominal. */
   function kilosFor(raw, liters) {
     const m = String(raw).split(',').slice(1).join(',').match(/(?:\d+\s*[xX]\s*)?([\d]*[.,]?\d+)\s*(?:KGS?|K)\b/i);
-    if (m) return parseFloat(m[1].replace(',', '.'));
-    const kg = Object.keys(KG_TO_L_DESC).find(k => KG_TO_L_DESC[k] === liters);
-    return kg != null ? Number(kg) : liters;
+    return m ? parseFloat(m[1].replace(',', '.')) : liters;
   }
 
   /** Envoltorio de compatibilidad — mismo resultado que antes, solo litros. */
