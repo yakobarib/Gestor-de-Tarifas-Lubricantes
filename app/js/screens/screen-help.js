@@ -71,6 +71,9 @@ const ScreenHelp = (() => {
         veces sí y otras no) o los litros escritos de otra forma («5LT», «1000L.»), lo quita; en
         Sport Car garantiza «SPORT CAR» delante y en Standard «STANDARD». Las descripciones que ya
         están validadas en el maestro mandan sobre esto.</li>
+        <li><strong>Castrol</strong>: vale tanto el fichero que manda AD Parts (columna MARCA) como
+        el de Castrol, aunque se llame «TARIFA AD … CASTROL»: trae factura, neto-neto y
+        triple-neto, y las grasas se calculan por kilo.</li>
         <li><strong>Repsol</strong>: la variante "con aportaciones" rellena a la vez
         factura, neto-neto y triple-neto en la misma importación.</li>
       </ul>

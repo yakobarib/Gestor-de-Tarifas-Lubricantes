@@ -91,6 +91,16 @@
     return { liters, units: liters != null ? units : null };
   }
 
+  /** Kilos del envase de una grasa ("18K B5" → 18, "12X.4K" → 0,4). Si la descripción no los
+   *  dice, se deshace la equivalencia kg→L. Las grasas se tarifan en €/kg: su coste es
+   *  precio × KILOS, no × litros (18 kg = 20 L aquí, y multiplicar por 20 lo encarecía un 11 %). */
+  function kilosFor(raw, liters) {
+    const m = String(raw).split(',').slice(1).join(',').match(/(?:\d+\s*[xX]\s*)?([\d]*[.,]?\d+)\s*(?:KGS?|K)\b/i);
+    if (m) return parseFloat(m[1].replace(',', '.'));
+    const kg = Object.keys(KG_TO_L_DESC).find(k => KG_TO_L_DESC[k] === liters);
+    return kg != null ? Number(kg) : liters;
+  }
+
   /** Envoltorio de compatibilidad — mismo resultado que antes, solo litros. */
   function parseLitersFromDescription(raw) {
     return parseEnvaseFromDescription(raw).liters;
@@ -171,6 +181,7 @@
     const idxPrecioNetoLitro = headers.findIndex(h => h.includes('PRECIO NETO LITRO') && !h.includes('APORTACION'));
     const idxPrecioNetoAportaciones = headers.findIndex(h => h.includes('PRECIO NETO LITRO') && h.includes('APORTACION'));
     const idxSustituye = headers.findIndex(h => h.includes('SUSTITUYE'));
+    const idxUnidad = headers.indexOf('UNIDAD');   // "L" o "KG": en qué viene el precio
     if (idxRef < 0 || idxName < 0 || idxPrecioUnitario < 0) {
       throw new Error(`Faltan columnas obligatorias en la tarifa Castrol. Cabecera vista: ${headers.filter(Boolean).join(' | ')}`);
     }
@@ -193,7 +204,9 @@
       const envaseDesc = parseEnvaseFromDescription(nameRaw);
       const liters = (verified && verified.liters != null) ? verified.liters : envaseDesc.liters;
       const description = cleanCastrolDescription(nameRaw, liters);
-      const costPerPack = liters != null ? precioLitro * liters : null;
+      const porKilo = idxUnidad >= 0 && String(r[idxUnidad] || '').trim().toUpperCase() === 'KG';
+      const cantidad = liters == null ? null : (porKilo ? kilosFor(nameRaw, liters) : liters);
+      const costPerPack = cantidad != null ? precioLitro * cantidad : null;
       if (costPerPack == null || costPerPack <= 0) continue;
       // Unidades por caja (ver ADR 0078) — siempre de la descripción cruda, la
       // verificación de litros no tiene equivalente para esto (el maestro compartido
@@ -217,10 +230,10 @@
         unitsPerBox
       };
       if (liters != null && typeof precioNetoLitro === 'number' && isFinite(precioNetoLitro) && precioNetoLitro > 0) {
-        row.costNetoNeto = precioNetoLitro * liters;
+        row.costNetoNeto = precioNetoLitro * cantidad;
       }
       if (liters != null && typeof precioNetoAportaciones === 'number' && isFinite(precioNetoAportaciones) && precioNetoAportaciones > 0) {
-        row.costTripleNeto = precioNetoAportaciones * liters;
+        row.costTripleNeto = precioNetoAportaciones * cantidad;
       }
       rows.push(row);
 

@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.96] — 2026-12-22
+
+### Corregido
+- **Importar Castrol**: el fichero propio de Castrol llamado «TARIFA AD … CASTROL» ya se reconoce como Castrol (antes se lo quedaban AD Parts, por el nombre, o Shell, por las columnas).
+- **Castrol, grasas**: en ese fichero el precio de las grasas es por kilo y se multiplicaba por litros (18 kg = 20 L), un 11 % de más.
+
 ## [v1.0.95] — 2026-12-22
 
 ### Cambiado

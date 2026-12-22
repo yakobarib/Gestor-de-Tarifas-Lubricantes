@@ -225,6 +225,9 @@
     detect(filename, workbook) {
       const f = (filename || '').toLowerCase();
       if (f.includes('quimico') || f.includes('químico')) return false;
+      // Castrol nombra su propio fichero "TARIFA AD ... CASTROL" (la tarifa que manda para AD Parts):
+      // el "tarifa ad " del nombre no basta para reclamarlo, es de Castrol.
+      if (f.includes('castrol')) return false;
       if (f.includes('ad parts') || f.includes('adp') || f.includes('aceite ad') ||
           f.includes('ad aceite') || f.includes('tarifa ad ')) return true;
       const names = workbook.SheetNames;
