@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.95] — 2026-12-22
+
+### Cambiado
+- **Reglas · Plantillas**: cada gama guarda y recupera su propia plantilla por defecto (antes había una sola por marca). Con «Todas las gamas» se guarda la de cada una por separado. La antigua plantilla de marca queda como respaldo para las gamas que aún no tengan la suya, con aviso antes de aplicarla.
+
 ## [v1.0.94] — 2026-12-21
 
 ### Cambiado

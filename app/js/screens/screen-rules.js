@@ -190,7 +190,8 @@ const ScreenRules = (() => {
     const cfg = loadConfig(brandId, gama);
     const formats = await availableFormats(brandId, gama);
     if (migrateLevels(cfg, formats)) saveConfig(brandId, gama, cfg);
-    const template = RulesStore.loadTemplate(brandId);
+    const templateGama = gama === '__all__' ? ((brand || {}).gamas || ['default'])[0] : gama;
+    const template = RulesStore.loadTemplate(brandId, templateGama);
     return {
       brand,
       gamaLabel: gamaLabelFor(brand, gama),
@@ -555,31 +556,37 @@ const ScreenRules = (() => {
     });
   }
 
-  /** "Plantilla por defecto" de una marca (ver ADR 0064) — una fotografía completa del
-   *  `cfg` vigente (niveles) de la gama/scope actual, guardada aparte para poder volver a
-   *  ella si alguien la lía. Cada marca tiene UNA plantilla, no una
-   *  por gama — al guardar con una gama suelta seleccionada, esa gama concreta pasa a ser
-   *  el "modelo" de la marca entera. */
+  /** Gamas afectadas por los botones de plantilla: la elegida, o todas las de la marca. */
+  function templateScope(brand) {
+    return currentGama === '__all__' ? (brand.gamas || ['default']) : [currentGama];
+  }
+
+  /** "Plantilla por defecto" (ver ADR 0064): una fotografía completa del `cfg` vigente (niveles)
+   *  guardada aparte para poder volver a ella si alguien la lía. Cada gama tiene la SUYA — con
+   *  "Todas las gamas" se guarda la de cada una con su propia configuración, no la de la primera. */
   function saveAsTemplate() {
     const brand = findBrand(currentBrandId);
     if (!brand) return;
-    const scopeLabel = currentGama === '__all__' ? 'todas las gamas' : gamaLabelFor(brand, currentGama);
-    if (!confirm(`¿Guardar la configuración actual de ${brand.label} (${scopeLabel}) como su plantilla por defecto? Sustituye la plantilla anterior de esta marca, si tenía una.`)) return;
-    const cfg = loadConfig(currentBrandId, currentGama);
-    RulesStore.saveTemplate(currentBrandId, cfg);
-    alert(`Plantilla por defecto de ${brand.label} guardada.`);
+    const gamas = templateScope(brand);
+    const scopeLabel = currentGama === '__all__' ? 'todas las gamas, cada una la suya' : gamaLabelFor(brand, currentGama);
+    if (!confirm(`¿Guardar la configuración actual de ${brand.label} (${scopeLabel}) como plantilla por defecto? Sustituye la plantilla anterior de ese ámbito, si la tenía.`)) return;
+    for (const g of gamas) RulesStore.saveTemplate(currentBrandId, g, loadConfig(currentBrandId, g));
+    alert(`Plantilla por defecto de ${brand.label} guardada (${scopeLabel}).`);
   }
 
-  /** Aplica la plantilla guardada de la marca al scope actual (gama sola o "Todas las
-   *  gamas", mismo mecanismo de `saveConfig`/fan-out de siempre) — sobrescribe lo editado. */
+  /** Aplica a cada gama del ámbito SU plantilla — sobrescribe lo editado. */
   function resetToTemplate() {
     const brand = findBrand(currentBrandId);
     if (!brand) return;
-    const template = RulesStore.loadTemplate(currentBrandId);
-    if (!template) { alert(`${brand.label} todavía no tiene una plantilla por defecto guardada.`); return; }
+    const items = templateScope(brand)
+      .map(g => ({ g, template: RulesStore.loadTemplate(currentBrandId, g), own: RulesStore.hasOwnTemplate(currentBrandId, g) }))
+      .filter(x => x.template);
+    if (!items.length) { alert(`${brand.label} todavía no tiene una plantilla por defecto guardada para este ámbito.`); return; }
     const scopeLabel = currentGama === '__all__' ? 'todas las gamas' : gamaLabelFor(brand, currentGama);
-    if (!confirm(`¿Volver a la plantilla por defecto de ${brand.label} para ${scopeLabel}? Se pierde lo que hayas cambiado a mano en ese scope.`)) return;
-    saveConfig(currentBrandId, currentGama, template);
+    const old = items.filter(x => !x.own).map(x => gamaLabelFor(brand, x.g));
+    const warning = old.length ? ` OJO: ${old.join(', ')} no tiene plantilla propia y recibiría la antigua común de la marca.` : '';
+    if (!confirm(`¿Volver a la plantilla por defecto de ${brand.label} para ${scopeLabel}? Se pierde lo que hayas cambiado a mano en ese ámbito.${warning}`)) return;
+    for (const x of items) saveConfig(currentBrandId, x.g, x.template);
     renderLevels();
   }
 

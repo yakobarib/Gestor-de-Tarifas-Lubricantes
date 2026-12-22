@@ -24,7 +24,9 @@
    - RASTRO: cada cambio de una persona se anota con su nombre (ver RulesAudit/RulesAuthor).
 
    `loadTemplate`/`saveTemplate` (ADR 0064) reusan exactamente el mismo mecanismo con un
-   valor de `gama` reservado (`'__default_template__'`, nunca una gama real).
+   valor de `gama` reservado (`'__default_template__:<gama>'`, nunca una gama real): cada gama
+   tiene su propia plantilla. La antigua plantilla única por marca (`'__default_template__'`)
+   solo sirve de respaldo para las gamas que aún no hayan guardado la suya.
 */
 const RulesStore = (() => {
   const TEMPLATE_GAMA = '__default_template__';
@@ -194,12 +196,19 @@ const RulesStore = (() => {
     }
   }
 
-  function loadTemplate(brandId) {
-    return load(brandId, TEMPLATE_GAMA);
+  const templateKey = (gama) => `${TEMPLATE_GAMA}:${gama}`;
+
+  function loadTemplate(brandId, gama) {
+    return load(brandId, templateKey(gama)) || load(brandId, TEMPLATE_GAMA);
   }
 
-  function saveTemplate(brandId, cfg) {
-    save(brandId, TEMPLATE_GAMA, cfg);
+  /** ¿Esta gama tiene plantilla propia (no la antigua común de la marca)? */
+  function hasOwnTemplate(brandId, gama) {
+    return !!load(brandId, templateKey(gama));
+  }
+
+  function saveTemplate(brandId, gama, cfg) {
+    save(brandId, templateKey(gama), cfg);
   }
 
   // Al volver la conexión, enviar lo pendiente sin esperar al reintento.
@@ -207,5 +216,5 @@ const RulesStore = (() => {
     window.addEventListener('online', () => { restorePending(); if (pending.size) schedule(500); });
   }
 
-  return { configKeyFor, load, save, refresh, loadTemplate, saveTemplate, pendingCount: () => pending.size };
+  return { configKeyFor, load, save, refresh, loadTemplate, saveTemplate, hasOwnTemplate, pendingCount: () => pending.size };
 })();

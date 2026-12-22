@@ -157,8 +157,9 @@ const ScreenHelp = (() => {
         "Ver" para abrir el PDF de políticas en una pestaña nueva, sin descargarlo.</li>
         <li><strong>Política a exportar</strong> y <strong>Exportar Políticas de Precios</strong>:
         descarga el PDF de una marca o de todas.</li>
-        <li><strong>Plantillas</strong>: "Establecer como plantilla por defecto" guarda la
-        configuración actual como plantilla; "Volver a la plantilla por defecto" la restaura.</li>
+        <li><strong>Plantillas</strong>: cada gama tiene su propia plantilla. "Establecer como
+        plantilla por defecto" guarda la configuración actual de la gama elegida (con "Todas las
+        gamas", la de cada una por separado); "Volver a la plantilla por defecto" la restaura.</li>
       </ul>
       <h4>Flujo recomendado</h4>
       <ol>
