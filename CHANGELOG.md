@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.6.0] — 2026-12-23
+
+### Añadido
+- Globo en «Diagnóstico» del menú lateral con el número de avisos por revisar.
+
 ## [v1.5.2] — 2026-12-23
 
 ### Cambiado

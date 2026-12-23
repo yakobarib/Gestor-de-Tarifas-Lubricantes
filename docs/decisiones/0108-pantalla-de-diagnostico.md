@@ -13,3 +13,9 @@ es al menos 1,8 veces el del más barato. Se usa el coste y no el PVP para no de
 reglas. Es un indicio para revisar el cruce, no un error seguro.
 
 Tarifa «anticuada»: más de 365 días.
+
+## Globo en el menú (v1.6.0)
+
+Cuenta sin coste/PVP, bajo mínimo (reglas y a mano), 1+2 sin caja, equivalencias sospechosas y
+tarifas de más de un año. No cuenta las referencias sin tarifa ni las no válidas: son informativas
+y lo dejarían siempre encendido.

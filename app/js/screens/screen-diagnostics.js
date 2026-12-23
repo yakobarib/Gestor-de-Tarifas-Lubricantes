@@ -20,6 +20,10 @@ const ScreenDiagnostics = (() => {
   let results = null;
   let current = 'sin_precio';
   let running = 0;
+  let badgeTimer = null;
+  // Cuentan para el globo del menú los avisos que piden hacer algo; las referencias sin
+  // tarifa y las no válidas son informativas y lo tendrían encendido siempre.
+  const ACTIONABLE = ['sin_precio', 'bajo_regla', 'bajo_manual', 'sin_caja', 'equiv_sospechosa'];
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const eur = (v) => v > 0 ? v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '—';
@@ -129,6 +133,23 @@ const ScreenDiagnostics = (() => {
     $('diagCount').textContent = list.length > MAX_ON_SCREEN ? `Se ven ${MAX_ON_SCREEN} de ${list.length} (el Excel las lleva todas).` : `${list.length} filas`;
   }
 
+  function setBadge(out) {
+    const n = ACTIONABLE.reduce((sum, key) => sum + out[key].length, 0) + out.fechas.filter(x => x.old).length;
+    const badge = $('diagBadge');
+    badge.textContent = n > 99 ? '99+' : n;
+    badge.title = `${n} avisos por revisar (no cuenta las referencias sin tarifa ni las no válidas)`;
+    badge.classList.toggle('hidden', !n);
+  }
+
+  /** El globo se calcula solo, sin abrir la pantalla; la espera agrupa cambios seguidos. */
+  function scheduleBadge() {
+    clearTimeout(badgeTimer);
+    badgeTimer = setTimeout(async () => {
+      try { setBadge(await collect()); }
+      catch (err) { console.error('Diagnóstico: globo', err); }
+    }, 800);
+  }
+
   async function refresh() {
     const run = ++running;
     results = null;
@@ -140,6 +161,7 @@ const ScreenDiagnostics = (() => {
       const out = await collect();
       if (run !== running) return;
       results = out;
+      setBadge(out);
       render();
     } catch (err) {
       console.error('Diagnóstico', err);
@@ -168,8 +190,9 @@ const ScreenDiagnostics = (() => {
       current = card.dataset.check;
       render();
     });
+    Store.on('rules:changed', scheduleBadge);
     Store.on('screen:changed', (screen) => {
-      if (screen !== 'diagnostics') return;
+      if (screen !== 'diagnostics') { scheduleBadge(); return; }
       $('diagSearch').value = '';
       $('diagBrand').value = '';
       refresh();
