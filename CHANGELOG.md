@@ -2,6 +2,15 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.99] — 2026-12-23
+
+### Añadido
+- **Comparación → Acercador de precios** (ADR 0106): propone PVP nuevos entre marcas equivalentes; lo marcado se guarda como PVP manual, nunca por debajo del margen mínimo.
+- Ranking completo: referencia de cada marca en su celda (y marca «manual»).
+
+### Corregido
+- Editar Reglas con «Todas las gamas» o volver a la plantilla ya no sustituye los PVP manuales de cada gama.
+
 ## [v1.0.98] — 2026-12-23
 
 ### Añadido

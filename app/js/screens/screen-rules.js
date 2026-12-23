@@ -150,6 +150,17 @@ const ScreenRules = (() => {
     return changed;
   }
 
+  /** Los PVP manuales son de cada referencia, no de la política de márgenes: al copiar una
+   *  config sobre otra gama (o volver a la plantilla) cada gama conserva los suyos (ADR 0106). */
+  function keepManualPrices(cfg, current) {
+    const out = JSON.parse(JSON.stringify(cfg));
+    for (const level of out.priceLevels || []) {
+      const own = current && (current.priceLevels || []).find(l => l.id === level.id);
+      level.manualOverride = Object.assign({}, own && own.manualOverride);
+    }
+    return out;
+  }
+
   /** Al guardar con "Todas las gamas" seleccionada, se difunde la misma config a CADA
    *  gama real de la marca — es lo más habitual (una sola política de margen por marca),
    *  y sobrescribe cualquier diferencia que hubiera entre gamas. Para una gama que
@@ -157,7 +168,7 @@ const ScreenRules = (() => {
   function saveConfig(brandId, gama, cfg) {
     const gamas = gama === '__all__' ? ((findBrand(brandId) || {}).gamas || ['default']) : [gama];
     for (const g of gamas) {
-      RulesStore.save(brandId, g, cfg);
+      RulesStore.save(brandId, g, keepManualPrices(cfg, RulesStore.load(brandId, g)));
       Store.emit('rules:changed', { brandId, gama: g });
     }
   }

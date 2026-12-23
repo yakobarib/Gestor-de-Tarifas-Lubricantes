@@ -198,6 +198,19 @@ const ScreenHelp = (() => {
         30 % en las demás; los netos de bidones y cubas sin descuento).</li>
         <li>Racing Oil solo se compara si los Excel de equivalencias tienen una columna «RACING OIL».</li>
       </ul>
+      <h4>Acercador de precios</h4>
+      <p>Propone PVP nuevos a partir de las equivalencias. No guarda nada hasta que marques filas y
+      pulses <strong>Guardar marcadas</strong>: quedan como <strong>PVP manual</strong> (también para Skrit).</p>
+      <ul>
+        <li>AD Parts se coloca entre un 5 % y un 10 % por debajo de la más barata de las demás, sin bajar
+        de su margen mínimo (25 % hasta 50 L, 20 % bidones y grasas, 15 % cubas). Si no puede bajar más,
+        suben las otras.</li>
+        <li>Una marca más de un 10 % por debajo de la mediana de sus equivalentes sube hasta la mediana.</li>
+        <li>Puedes escribir otro precio; por debajo del margen mínimo no se guarda. Los cambios de más
+        del 20 % salen resaltados: revisa que el cruce de referencias sea correcto.</li>
+        <li>Un PVP manual no cambia al importar una tarifa nueva. Si deja de llegar al margen mínimo,
+        el acercador lo avisa (en referencias con equivalencia). Para quitarlo, borra la casilla de PVP manual en Exportación.</li>
+      </ul>
       <h4>Cómo buscar</h4>
       <ul>
         <li><strong>Referencia directa</strong>: busca en todo el maestro, con o sin el

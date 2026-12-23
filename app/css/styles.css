@@ -770,8 +770,20 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
    de la ventana y las tarjetas de equivalencias se salían por debajo de su cuadro (ADR 0090). */
 #screen-compare.ranking-mode:not(.hidden) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #screen-compare.ranking-mode > article { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-#compareRankingView:not(.hidden) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-#compareRankingView .table-wrap { flex: 1; min-height: 0; max-height: none; }
+#compareRankingView:not(.hidden), #compareAdvisorView:not(.hidden) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#compareRankingView .table-wrap, #compareAdvisorView .table-wrap { flex: 1; min-height: 0; max-height: none; }
+.ranking-cell .ref { font-family: ui-monospace, monospace; }
+.advisor-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.6rem; }
+.advisor-actions button { width: auto; margin: 0; }
+.advisor-table td.num { white-space: nowrap; }
+.advisor-table th, .advisor-table td { padding-left: 0.35rem; padding-right: 0.35rem; }
+.advisor-table td.prod { min-width: 0; white-space: normal; }
+.advisor-table input[type="number"] { width: 6.5rem; margin: 0; padding: 0.2rem 0.4rem; height: auto; }
+.advisor-table input.below { border-color: #b04040; color: #b04040; }
+.advisor-table .up { color: #2d7a2d; }
+.advisor-table .down { color: #b04040; }
+.advisor-table tr.big td { background: rgba(200, 150, 0, 0.10); }
+.advisor-table button { width: auto; margin: 0; padding: 0.15rem 0.5rem; font-size: 0.76rem; }
 
 .hidden { display: none !important; }
 .muted { color: var(--pico-muted-color); }

@@ -247,6 +247,7 @@ const ScreenCompare = (() => {
             cell = (!computed || computed.pvp == null)
               ? { state: 'sin_nivel', ref: m.ref, description: row.description || m.description || null }
               : { state: 'ok', ref: m.ref, description: row.description || m.description || null, pvp: computed.pvp, costFactura: row.costFactura,
+                  gama: row.gama, cost: Pricing.resolveCost(row, level), isManual: computed.isManual,
                   liters: row.liters, mode: (level.formatModes || {})[row.formatKey] || null };
           }
         }
@@ -324,7 +325,7 @@ const ScreenCompare = (() => {
       if (cell.liters != null && cell.liters !== adLiters) tags.push(`${String(Number(cell.liters)).replace('.', ',')} L/kg`);
       if (diff != null) tags.push(`${PriceCheck.pct(diff)} vs AD`);
       return `<td class="ranking-cell ${cls}" title="Ref ${escapeHtml(cell.ref)}"><div class="pvp">${formatEur(PriceCheck.price(brandId, cell, rankingBasis))}</div>`
-        + `<div class="cost muted">${formatEur(cell.costFactura)}</div><div class="cost muted">${escapeHtml(tags.join(' · '))}</div></td>`;
+        + `<div class="cost muted">${formatEur(cell.costFactura)}</div><div class="cost ref">${escapeHtml(cell.ref)}${cell.isManual ? ' · manual' : ''}</div><div class="cost muted">${escapeHtml(tags.join(' · '))}</div></td>`;
     }
     if (cell.state === 'otros_formatos') return `<td class="ranking-cell"><span class="no-tarifa" title="Esta marca tiene el producto, pero no en este tamaño">otro formato</span></td>`;
     if (cell.state === 'pendiente_de_cruce') return `<td class="ranking-cell"><span class="pendiente-cruce" title="Puede que esta marca sí tenga el producto — todavía no se ha buscado/confirmado el cruce">pendiente</span></td>`;
@@ -360,6 +361,24 @@ const ScreenCompare = (() => {
     $('compareRankingCount').textContent = `Mostrando ${visible.length} de ${rankingRows.length} productos`;
   }
 
+  /** Filas en la forma que usa el acercador (ver PriceAdvisor). */
+  function advisorRows() {
+    return (rankingRows || []).map(row => ({
+      description: row.description, category: row.category,
+      items: row.cols
+        .map((cell, i) => Object.assign({ brandId: RANK_BRAND_COLUMNS[i].id, label: RANK_BRAND_COLUMNS[i].label }, cell))
+        .filter(x => x.state === 'ok')
+    }));
+  }
+
+  async function renderAdvisorView(forceRebuild) {
+    if (!rankingRows || forceRebuild) {
+      rankingRows = await buildRankingRows();
+      renderRankingCategorySelect(rankingRows || []);
+    }
+    ScreenAdvisor.render(rankingRows ? advisorRows() : null);
+  }
+
   async function renderRankingView(forceRebuild) {
     if (!EquivalenceIndex.isLoaded()) {
       $('compareRankingBody').innerHTML = '<tr><td colspan="8" class="muted">Carga primero los Excel de cruces de referencias entre marcas, desde Importación.</td></tr>';
@@ -381,8 +400,10 @@ const ScreenCompare = (() => {
     });
     $('compareIndividualView').classList.toggle('hidden', mode !== 'individual');
     $('compareRankingView').classList.toggle('hidden', mode !== 'ranking');
-    $('screen-compare').classList.toggle('ranking-mode', mode === 'ranking');
+    $('compareAdvisorView').classList.toggle('hidden', mode !== 'advisor');
+    $('screen-compare').classList.toggle('ranking-mode', mode !== 'individual');
     if (mode === 'ranking') renderRankingView();
+    if (mode === 'advisor') renderAdvisorView();
   }
 
   function renderBrandSelect() {
@@ -541,6 +562,8 @@ const ScreenCompare = (() => {
     Store.on('rules:changed', () => {
       if (lastShown) renderGroupFor(lastShown.brand, lastShown.gama, lastShown.ref);
       if (compareMode === 'ranking') renderRankingView(true);
+      else if (compareMode === 'advisor') renderAdvisorView(true);
+      else rankingRows = null;
     });
     // Reinicio completo al volver a Comparación (pedido por Yako): antes la marca
     // sobrevivía entre visitas pero gama/referencia se reseteaban y las tarjetas de la
@@ -565,6 +588,7 @@ const ScreenCompare = (() => {
       rankingFilter = { text: '', category: '', alert: '' };
       $('compareRankingSearch').value = '';
       $('compareRankingAlert').value = '';
+      ScreenAdvisor.reset();
       setCompareMode('individual');
     });
   }
@@ -572,6 +596,7 @@ const ScreenCompare = (() => {
   function init() {
     renderBrandSelect();
     setupListeners();
+    ScreenAdvisor.init();
   }
 
   return { init };
