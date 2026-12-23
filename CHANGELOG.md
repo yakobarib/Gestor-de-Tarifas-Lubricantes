@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.3.1] — 2026-12-23
+
+### Cambiado
+- Beneficio: la columna del descuento se titula con el cliente elegido.
+
 ## [v1.3.0] — 2026-12-23
 
 ### Cambiado

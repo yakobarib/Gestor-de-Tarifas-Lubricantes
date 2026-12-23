@@ -67,7 +67,7 @@ const ScreenProfit = (() => {
     const sold = (id, l) => Profit.sale(l.cost, l.pvp, dtoFor(l, id, dtos));
     if (client) {
       cols.push(
-        { header: 'Dto', width: 8, fmt: 'pct', get: l => dtoFor(l, client, dtos) },
+        { header: `Cliente ${Profit.CLIENTS.find(c => c.id === client).label}`, width: 18, fmt: 'pct', get: l => dtoFor(l, client, dtos) },
         { header: 'Paga (envase)', width: 13, fmt: 'eur', get: l => sold(client, l).paga },
         { header: 'Ganas', width: 11, fmt: 'eur', get: l => sold(client, l).gana },
         { header: 'Ganas %', width: 10, fmt: 'pct', get: l => sold(client, l).pct, flag: true });
