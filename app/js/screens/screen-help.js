@@ -187,7 +187,17 @@ const ScreenHelp = (() => {
       dicen qué referencia de una marca es el mismo producto que en otra. Sin eso, la
       búsqueda avisa y no puede continuar.</p>
       <p>Tiene dos modos: <strong>Individual</strong> (una referencia) y <strong>Ranking completo</strong>
-      (todas las equivalencias, con verde el más barato y rojo el más caro).</p>
+      (todas las equivalencias, con verde el más barato y rojo el más caro, por litro o kilo).</p>
+      <h4>Avisos del ranking</h4>
+      <p>Solo informan, no cambian ningún precio. La referencia es: Racing Oil por debajo de AD Parts,
+      las demás por encima, y AD entre un 5 % y un 10 % más barata que la más barata de ellas.</p>
+      <ul>
+        <li><strong>AD más cara</strong>, <strong>AD menos de un 5 %</strong> o <strong>más de un 10 %
+        más barata</strong>, y <strong>Racing Oil no baja de AD</strong>. Pulsa un aviso para ver solo esos.</li>
+        <li><strong>Comparar por</strong>: el PVP, o lo que paga un cliente 2555 (40 % de descuento en AD,
+        30 % en las demás; los netos de bidones y cubas sin descuento).</li>
+        <li>Racing Oil solo se compara si los Excel de equivalencias tienen una columna «RACING OIL».</li>
+      </ul>
       <h4>Cómo buscar</h4>
       <ul>
         <li><strong>Referencia directa</strong>: busca en todo el maestro, con o sin el

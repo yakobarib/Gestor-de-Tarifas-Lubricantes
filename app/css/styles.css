@@ -747,6 +747,17 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 .ranking-cell.priciest { background: rgba(176, 64, 64, 0.10); }
 .ranking-cell.priciest .pvp { color: #b04040; }
 .ranking-cell .no-tarifa { color: var(--pico-muted-color); font-style: italic; font-size: 0.78rem; }
+.ranking-table td.alerts { min-width: 130px; }
+.alert-tag { font-size: 0.74rem; font-weight: 600; border-left: 3px solid; padding-left: 6px; margin-bottom: 3px; }
+.alert-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.alert-chip { width: auto; margin: 0; padding: 4px 10px; font-size: 0.78rem; background: transparent; color: inherit;
+  border: 1px solid var(--pico-muted-border-color); border-left: 3px solid; }
+.alert-note { font-size: 0.78rem; align-self: center; }
+.alert-chip.active { background: rgba(127, 127, 127, 0.18); }
+.ad_cara { border-left-color: #b04040; }
+.ad_poco { border-left-color: #c77d12; }
+.ad_barata { border-left-color: #2f6fb0; }
+.racing_cara { border-left-color: #8a4fb0; }
 
 /* Ranking completo: mismo patrón que Exportación (ver más arriba, "la pantalla entera
    debe caber en el viewport") — Yako pidió que no hiciera falta el scroll de la página

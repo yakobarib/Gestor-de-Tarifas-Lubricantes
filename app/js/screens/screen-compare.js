@@ -15,8 +15,8 @@
    Segundo modo, "Ranking completo" (ver ADR 0083): en vez de una equivalencia
    a la vez, recorre TODOS los grupos de `EquivalenceIndex` y pinta una tabla
    con una fila por producto y una columna por marca (PVP + coste de factura),
-   resaltando el más barato/caro de cada fila. Solo 5 marcas (ADP, Repsol,
-   Castrol, Eni Live, Shell) — Racing Oil queda fuera a petición de Yako.
+   resaltando el más barato/caro de cada fila (por litro/kilo) y avisando cuando
+   AD Parts o Racing Oil no están donde deben (ver PriceCheck, ADR 0105).
 */
 const ScreenCompare = (() => {
   const $ = (id) => document.getElementById(id);
@@ -27,10 +27,12 @@ const ScreenCompare = (() => {
 
   let compareMode = 'individual';
   let rankingRows = null; // null = aún no calculado en esta visita a la pantalla
-  let rankingFilter = { text: '', category: '' };
+  let rankingFilter = { text: '', category: '', alert: '' };
+  let rankingBasis = 'pvp';   // 'pvp' | 'c2555' — qué precio se compara
 
   const RANK_BRAND_COLUMNS = [
     { id: 'ad_parts_aceite', label: 'AD Parts' },
+    { id: 'racing_oil', label: 'Racing Oil' },
     { id: 'repsol', label: 'Repsol' },
     { id: 'castrol', label: 'Castrol' },
     { id: 'eni', label: 'Eni Live' },
@@ -244,7 +246,8 @@ const ScreenCompare = (() => {
             const computed = level ? Pricing.compute(row, level) : null;
             cell = (!computed || computed.pvp == null)
               ? { state: 'sin_nivel', ref: m.ref, description: row.description || m.description || null }
-              : { state: 'ok', ref: m.ref, description: row.description || m.description || null, pvp: computed.pvp, costFactura: row.costFactura };
+              : { state: 'ok', ref: m.ref, description: row.description || m.description || null, pvp: computed.pvp, costFactura: row.costFactura,
+                  liters: row.liters, mode: (level.formatModes || {})[row.formatKey] || null };
           }
         }
         // Una columna puede recibir más de un miembro (AD Parts: "AD PARTS" y "AD STANDARD";
@@ -257,18 +260,6 @@ const ScreenCompare = (() => {
       const anyMatched = cols.some(c => c.state !== 'sin_equivalencia');
       if (!anyMatched) continue; // grupo solo con marcas fuera del ranking (ej. únicamente Racing Oil)
 
-      const withData = cols.filter(c => c.state === 'ok');
-      let cheapestIdx = -1, priciestIdx = -1;
-      if (withData.length >= 2) {
-        let min = Infinity, max = -Infinity;
-        cols.forEach((c, i) => {
-          if (c.state !== 'ok') return;
-          if (c.pvp < min) { min = c.pvp; cheapestIdx = i; }
-          if (c.pvp > max) { max = c.pvp; priciestIdx = i; }
-        });
-        if (cheapestIdx === priciestIdx) { cheapestIdx = -1; priciestIdx = -1; } // todos iguales, nada que resaltar
-      }
-
       let description = cols.map(c => c.description).find(Boolean) || null;
       if (!description) {
         const specLabel = specLabelFor(group.specs);
@@ -279,12 +270,45 @@ const ScreenCompare = (() => {
         else description = RANK_CATEGORY_LABELS[group.category] || group.category;
       }
       description = withSize(description, group).toUpperCase();   // todo en mayúsculas (ADR 0095)
-      rows.push({ groupId: group.groupId, category: group.category, description, cols, cheapestIdx, priciestIdx });
+      rows.push({ groupId: group.groupId, category: group.category, description, cols });
     }
     return rows;
   }
 
+  /** Más barato/caro (por litro o kilo) y avisos de cada fila, según el precio elegido. */
+  function analyzeRows() {
+    for (const row of rankingRows) {
+      const items = row.cols
+        .map((cell, i) => ({ brandId: RANK_BRAND_COLUMNS[i].id, label: RANK_BRAND_COLUMNS[i].label, cell, i }))
+        .filter(x => x.cell.state === 'ok');
+      row.check = PriceCheck.analyze(items, rankingBasis);
+      row.cheapestIdx = row.priciestIdx = -1;
+      let min = Infinity, max = -Infinity;
+      for (const x of items) {
+        const u = PriceCheck.perUnit(x.brandId, x.cell, rankingBasis);
+        if (u == null) continue;
+        if (u < min) { min = u; row.cheapestIdx = x.i; }
+        if (u > max) { max = u; row.priciestIdx = x.i; }
+      }
+      if (row.cheapestIdx === row.priciestIdx) row.cheapestIdx = row.priciestIdx = -1; // nada que resaltar
+    }
+  }
+
+  function renderRankingSummary() {
+    const count = (type) => rankingRows.filter(r => r.check.alerts.some(a => a.type === type)).length;
+    // Sin ningún cruce de Racing Oil, un «0» daría a entender que está todo bien.
+    const col = RANK_BRAND_COLUMNS.findIndex(c => c.id === 'racing_oil');
+    const hayRacing = rankingRows.some(r => r.cols[col].state !== 'sin_equivalencia');
+    $('compareRankingSummary').innerHTML = Object.entries(PriceCheck.TYPES).map(([type, label]) =>
+      (type === 'racing_cara' && !hayRacing)
+        ? '<span class="muted alert-note">Racing Oil: sin comparar, no tiene columna en los ficheros de equivalencias.</span>'
+        : `<button type="button" class="alert-chip ${type}${rankingFilter.alert === type ? ' active' : ''}" data-alert="${type}">${escapeHtml(label)}: <b>${count(type)}</b></button>`
+    ).join('');
+  }
+
   function rankingRowMatchesFilter(row) {
+    if (rankingFilter.alert === 'any' && !row.check.alerts.length) return false;
+    if (rankingFilter.alert && rankingFilter.alert !== 'any' && !row.check.alerts.some(a => a.type === rankingFilter.alert)) return false;
     if (rankingFilter.category && row.category !== rankingFilter.category) return false;
     if (!rankingFilter.text) return true;
     const needle = rankingFilter.text.toLowerCase();
@@ -292,9 +316,15 @@ const ScreenCompare = (() => {
     return row.cols.some(c => c.ref && String(c.ref).toLowerCase().includes(needle));
   }
 
-  function rankingCellHtml(cell, cls) {
+  function rankingCellHtml(cell, cls, brandId, diff, adLiters) {
     if (cell.state === 'ok') {
-      return `<td class="ranking-cell ${cls}"><div class="pvp">${formatEur(cell.pvp)}</div><div class="cost muted">${formatEur(cell.costFactura)}</div></td>`;
+      const tags = [];
+      if (cell.mode === '1x2') tags.push('1+2');
+      if (cell.mode === 'pvp_neto') tags.push('neto');
+      if (cell.liters != null && cell.liters !== adLiters) tags.push(`${String(Number(cell.liters)).replace('.', ',')} L/kg`);
+      if (diff != null) tags.push(`${PriceCheck.pct(diff)} vs AD`);
+      return `<td class="ranking-cell ${cls}" title="Ref ${escapeHtml(cell.ref)}"><div class="pvp">${formatEur(PriceCheck.price(brandId, cell, rankingBasis))}</div>`
+        + `<div class="cost muted">${formatEur(cell.costFactura)}</div><div class="cost muted">${escapeHtml(tags.join(' · '))}</div></td>`;
     }
     if (cell.state === 'otros_formatos') return `<td class="ranking-cell"><span class="no-tarifa" title="Esta marca tiene el producto, pero no en este tamaño">otro formato</span></td>`;
     if (cell.state === 'pendiente_de_cruce') return `<td class="ranking-cell"><span class="pendiente-cruce" title="Puede que esta marca sí tenga el producto — todavía no se ha buscado/confirmado el cruce">pendiente</span></td>`;
@@ -316,11 +346,15 @@ const ScreenCompare = (() => {
 
   function renderRankingTable() {
     if (!rankingRows) return;
+    analyzeRows();
+    renderRankingSummary();
     const visible = rankingRows.filter(rankingRowMatchesFilter);
     $('compareRankingBody').innerHTML = visible.map(row => `
       <tr>
         <td class="prod" title="${escapeHtml(row.description || '')}">${escapeHtml(row.description || '(sin descripción)')}</td>
-        ${row.cols.map((c, i) => rankingCellHtml(c, i === row.cheapestIdx ? 'cheapest' : i === row.priciestIdx ? 'priciest' : '')).join('')}
+        <td class="alerts">${row.check.alerts.map(a => `<div class="alert-tag ${a.type}">${escapeHtml(a.text)}</div>`).join('') || '<span class="muted">—</span>'}</td>
+        ${row.cols.map((c, i) => rankingCellHtml(c, i === row.cheapestIdx ? 'cheapest' : i === row.priciestIdx ? 'priciest' : '',
+          RANK_BRAND_COLUMNS[i].id, row.check.diffs[RANK_BRAND_COLUMNS[i].id], row.cols[0].liters)).join('')}
       </tr>
     `).join('');
     $('compareRankingCount').textContent = `Mostrando ${visible.length} de ${rankingRows.length} productos`;
@@ -328,7 +362,7 @@ const ScreenCompare = (() => {
 
   async function renderRankingView(forceRebuild) {
     if (!EquivalenceIndex.isLoaded()) {
-      $('compareRankingBody').innerHTML = '<tr><td colspan="6" class="muted">Carga primero los Excel de cruces de referencias entre marcas, desde Importación.</td></tr>';
+      $('compareRankingBody').innerHTML = '<tr><td colspan="8" class="muted">Carga primero los Excel de cruces de referencias entre marcas, desde Importación.</td></tr>';
       $('compareRankingCount').textContent = '';
       return;
     }
@@ -495,6 +529,15 @@ const ScreenCompare = (() => {
     });
     $('compareRankingSearch').addEventListener('input', (e) => { rankingFilter.text = e.target.value.trim(); renderRankingTable(); });
     $('compareRankingCategory').addEventListener('change', (e) => { rankingFilter.category = e.target.value; renderRankingTable(); });
+    $('compareRankingBasis').addEventListener('change', (e) => { rankingBasis = e.target.value; renderRankingTable(); });
+    $('compareRankingAlert').addEventListener('change', (e) => { rankingFilter.alert = e.target.value; renderRankingTable(); });
+    $('compareRankingSummary').addEventListener('click', (e) => {
+      const chip = e.target.closest('.alert-chip');
+      if (!chip) return;
+      rankingFilter.alert = rankingFilter.alert === chip.dataset.alert ? '' : chip.dataset.alert;
+      $('compareRankingAlert').value = rankingFilter.alert;
+      renderRankingTable();
+    });
     Store.on('rules:changed', () => {
       if (lastShown) renderGroupFor(lastShown.brand, lastShown.gama, lastShown.ref);
       if (compareMode === 'ranking') renderRankingView(true);
@@ -519,8 +562,9 @@ const ScreenCompare = (() => {
       // reglas que hayan cambiado mientras tanto en otra pestaña (mismo motivo que el
       // reinicio completo de arriba).
       rankingRows = null;
-      rankingFilter = { text: '', category: '' };
+      rankingFilter = { text: '', category: '', alert: '' };
       $('compareRankingSearch').value = '';
+      $('compareRankingAlert').value = '';
       setCompareMode('individual');
     });
   }

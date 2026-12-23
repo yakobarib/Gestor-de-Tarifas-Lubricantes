@@ -2,6 +2,14 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.98] — 2026-12-23
+
+### Añadido
+- **Comparación → Ranking: avisos de precio** (ADR 0105): AD Parts más cara, menos de un 5 % o más de un 10 % más barata que la marca más barata; comparación por PVP o por lo que paga un cliente 2555; resumen y filtro. Columna de Racing Oil (se rellena cuando las equivalencias la incluyan). No cambia ningún precio.
+
+### Cambiado
+- El verde y el rojo del ranking se calculan por litro/kilo, no por envase.
+
 ## [v1.0.97] — 2026-12-22
 
 ### Cambiado
