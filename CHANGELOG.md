@@ -2,6 +2,14 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.1.0] — 2026-12-23
+
+### Añadido
+- **Pantalla Beneficio** (ADR 0107): lo que se gana por tipo de cliente, con 1+2 por cajas, descuento Millennium consultable, cuadro de descuentos editable y Excel interno.
+
+### Cambiado
+- Tabla de unidades por caja ampliada (Castrol, Repsol, Eni, Racing Oil, 0,5L y 4L de AD); afecta también al «Valor regalo» cuando la tarifa no trae las unidades.
+
 ## [v1.0.101] — 2026-12-23
 
 ### Corregido

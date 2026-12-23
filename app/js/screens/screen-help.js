@@ -232,6 +232,21 @@ const ScreenHelp = (() => {
       descolgados entre sí.</p>
     ` },
     {
+      key: 'profit', label: 'Beneficio', html: `
+      <h4>Qué hace esta pantalla</h4>
+      <p>Informe interno de lo que se gana con cada referencia según el cliente. No cambia precios ni
+      exportaciones.</p>
+      <ul>
+        <li><strong>Cliente</strong>: uno solo (con lo que paga por envase) o todos a la vez.</li>
+        <li><strong>Dto. Millennium</strong>: escribe el del taller para consultarlo; no se guarda.</li>
+        <li><strong>1+2</strong>: paga una caja a PVP y se lleva tres; solo de tres en tres. El resto de
+        cajas y los envases sueltos, con su descuento. Los netos no tienen descuento.</li>
+        <li>En rojo, lo que queda bajo el margen mínimo. Se puede hacer igualmente.</li>
+        <li><strong>Editar descuentos</strong>: cuadro por marca y cliente, compartido por el equipo.</li>
+        <li><strong>Descargar Excel</strong>: lo que ves (todas las filas), marcado como INTERNO.</li>
+      </ul>
+    ` },
+    {
       key: 'export', label: 'Exportación', html: `
       <h4>Qué hace esta pantalla</h4>
       <p>Genera el fichero final a partir de lo configurado en Reglas — Excel para Skrit,

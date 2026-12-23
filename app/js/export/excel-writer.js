@@ -69,9 +69,14 @@ const ExcelWriter = (() => {
    *  Químicos — Yako no recuerda que exista ese formato ahí). Confirmado por Yako
    *  2026-09-11. */
   const UNITS_PER_BOX_FALLBACK = {
-    shell: { '*': { 1: 12, 4: 3, 5: 3 } },
+    // Ampliada el 2026-12-23 con el cuadro «unidades marca formato» (ADR 0107). La tarifa manda.
+    shell: { '*': { 0.5: 24, 1: 12, 4: 3, 5: 3 } },
+    castrol: { '*': { 0.5: 24, 1: 12, 4: 4, 5: 4 } },
+    repsol: { '*': { 0.5: 24, 1: 12, 4: 5, 5: 5 } },
+    eni: { '*': { 1: 12, 4: 4, 5: 4 } },
+    racing_oil: { '*': { 0.5: 30, 1: 20, 4: 5, 5: 5 } },
     ad_parts_aceite: {
-      normal: { 1: 20, 5: 5 }, standard: { 1: 20, 5: 5 }, sportcar: { 1: 20, 5: 5 },
+      normal: { 0.5: 30, 1: 20, 4: 5, 5: 5 }, standard: { 0.5: 30, 1: 20, 4: 5, 5: 5 }, sportcar: { 0.5: 30, 1: 20, 4: 5, 5: 5 },
       quimico: { 5: 4, 0.5: 30 }
     }
   };

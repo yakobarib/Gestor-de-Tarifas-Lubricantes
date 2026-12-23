@@ -115,6 +115,7 @@ async function finishBoot() {
   ScreenRules.init();
   ScreenCompare.init();
   ScreenExport.init();
+  ScreenProfit.init();
   ScreenHelp.init();
   setupHeaderActions();
   Router.init();
