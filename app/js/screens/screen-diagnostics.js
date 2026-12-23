@@ -7,6 +7,7 @@ const ScreenDiagnostics = (() => {
   const $ = (id) => document.getElementById(id);
   const OLD_DAYS = 365;
   const MAX_ON_SCREEN = 400;
+  const IGNORED_KEY = '__no_se_vende__';   // marca reservada en pricing_rules, como los descuentos
   const CHECKS = {
     sin_precio: ['Sin coste o sin PVP', 'No se pueden vender ni exportar bien.'],
     bajo_regla: ['Bajo el mínimo (reglas)', 'El margen de Reglas queda por debajo del mínimo: 25 % hasta 50 L, 20 % bidones y grasas, 15 % cubas.'],
@@ -18,6 +19,7 @@ const ScreenDiagnostics = (() => {
     fechas: ['Fecha de las tarifas', 'Última tarifa importada de cada marca. En rojo, las de más de un año.']
   };
   let results = null;
+  let showIgnored = false;
   let current = 'sin_precio';
   let running = 0;
   let badgeTimer = null;
@@ -29,6 +31,27 @@ const ScreenDiagnostics = (() => {
   const eur = (v) => v > 0 ? v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '—';
   const brandLabel = (id) => (findBrand(id) || {}).label || id;
   const dmy = (iso) => iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—';
+
+  const ignoredRefs = () => (RulesStore.load(IGNORED_KEY, 'default') || {}).refs || {};
+  const refKey = (x) => `${x.brandId}|${x.ref}`;
+
+  /** «No se vende»: deja de avisar mientras no tenga precio. No toca tarifas ni exportaciones. */
+  function setIgnored(x, ignore) {
+    const refs = Object.assign({}, ignoredRefs());
+    if (ignore) refs[refKey(x)] = true; else delete refs[refKey(x)];
+    RulesStore.save(IGNORED_KEY, 'default', { refs });
+    splitIgnored(results, refs);
+    setBadge(results);
+    render();
+  }
+
+  function splitIgnored(out, refs) {
+    const all = out.sin_precio.concat(out.ignoradas || []).sort((a, b) => String(a.ref).localeCompare(String(b.ref), 'es', { numeric: true }));
+    out.sin_precio = all.filter(x => !refs[refKey(x)]);
+    out.ignoradas = all.filter(x => refs[refKey(x)]);
+  }
+
+  const listKey = () => current === 'sin_precio' && showIgnored ? 'ignoradas' : current;
 
   async function collect() {
     const items = [], byBrand = {};
@@ -67,6 +90,7 @@ const ScreenDiagnostics = (() => {
     const out = Object.assign(Diagnostics.priceChecks(items), Diagnostics.equivalenceChecks(groups, MasterCache.isInvalid));
     out.no_validas = MasterCache.invalidList().map(x => ({ brandId: x.brandId, ref: x.ref, description: x.description, detail: 'Marcada como no válida' }));
     out.fechas = await tariffDates();
+    splitIgnored(out, ignoredRefs());
     return out;
   }
 
@@ -125,11 +149,17 @@ const ScreenDiagnostics = (() => {
     if (!results) return;
     renderSummary();
     const cols = columns();
-    const list = visible(current);
-    $('diagHint').textContent = CHECKS[current][1];
-    $('diagHead').innerHTML = `<tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}">${esc(c.header)}</th>`).join('')}</tr>`;
-    $('diagBody').innerHTML = list.slice(0, MAX_ON_SCREEN).map(x => `<tr class="${current === 'fechas' && x.old ? 'old' : ''}">${cols.map(c => `<td class="${c.num ? 'num' : ''}">${esc(c.get(x))}</td>`).join('')}</tr>`).join('')
-      || `<tr><td colspan="${cols.length}" class="muted">Nada que revisar.</td></tr>`;
+    if (current !== 'sin_precio' || !results.ignoradas.length) showIgnored = false;
+    const list = visible(listKey());
+    const action = current !== 'sin_precio' ? null : showIgnored ? 'Volver a avisar' : 'No se vende';
+    $('diagHint').textContent = showIgnored ? 'Marcadas como «No se vende»: no avisan mientras no tengan precio.' : CHECKS[current][1];
+    const toggle = $('btnDiagIgnored');
+    toggle.classList.toggle('hidden', current !== 'sin_precio' || !results.ignoradas.length);
+    toggle.textContent = showIgnored ? 'Volver a los avisos' : `Ver «No se vende» (${results.ignoradas.length})`;
+    $('diagHead').innerHTML = `<tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}">${esc(c.header)}</th>`).join('')}${action ? '<th></th>' : ''}</tr>`;
+    $('diagBody').innerHTML = list.slice(0, MAX_ON_SCREEN).map((x, i) => `<tr class="${current === 'fechas' && x.old ? 'old' : ''}">${cols.map(c => `<td class="${c.num ? 'num' : ''}">${esc(c.get(x))}</td>`).join('')}${
+      action ? `<td class="num"><button type="button" class="secondary outline diag-ignore" data-row="${i}">${action}</button></td>` : ''}</tr>`).join('')
+      || `<tr><td colspan="${cols.length + (action ? 1 : 0)}" class="muted">Nada que revisar.</td></tr>`;
     $('diagCount').textContent = list.length > MAX_ON_SCREEN ? `Se ven ${MAX_ON_SCREEN} de ${list.length} (el Excel las lleva todas).` : `${list.length} filas`;
   }
 
@@ -175,7 +205,7 @@ const ScreenDiagnostics = (() => {
     await ExcelWriter.exportTableExcel({
       sheetName: 'Diagnóstico',
       columns: cols.map(c => ({ header: c.header, width: c.width, fmt: c.raw ? 'eur' : undefined })),
-      rows: visible(current).map(x => cols.map(c => c.raw ? c.raw(x) : c.get(x)))
+      rows: visible(listKey()).map(x => cols.map(c => c.raw ? c.raw(x) : c.get(x)))
     }, $('diagBrand').value ? findBrand($('diagBrand').value).abbr : 'todas', `Diagnóstico ${CHECKS[current][0]}`.replace('1+2', '1y2'), new Date().toISOString().slice(0, 10));
   }
 
@@ -188,13 +218,20 @@ const ScreenDiagnostics = (() => {
       const card = e.target.closest('[data-check]');
       if (!card) return;
       current = card.dataset.check;
+      showIgnored = false;
       render();
+    });
+    $('btnDiagIgnored').addEventListener('click', () => { showIgnored = !showIgnored; render(); });
+    $('diagBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-row]');
+      if (btn && results) setIgnored(visible(listKey())[+btn.dataset.row], !showIgnored);
     });
     Store.on('rules:changed', scheduleBadge);
     Store.on('screen:changed', (screen) => {
       if (screen !== 'diagnostics') { scheduleBadge(); return; }
       $('diagSearch').value = '';
       $('diagBrand').value = '';
+      showIgnored = false;
       refresh();
     });
   }

@@ -258,7 +258,8 @@ const ScreenHelp = (() => {
       <p>Revisa los datos y cuenta lo que conviene mirar. No cambia nada. Pulsa un aviso para ver
       sus referencias y descárgalas en Excel.</p>
       <ul>
-        <li><strong>Sin coste o sin PVP</strong>.</li>
+        <li><strong>Sin coste o sin PVP</strong>. Con «No se vende» una referencia deja de avisar mientras
+        no tenga precio; sigue en tus tarifas y puedes deshacerlo en «Ver «No se vende»».</li>
         <li><strong>Bajo el mínimo</strong>, separado entre reglas y precios puestos a mano.</li>
         <li><strong>1+2 sin unidades por caja</strong>.</li>
         <li><strong>Equivalencias sospechosas</strong>: el coste por litro de una es al menos 1,8 veces

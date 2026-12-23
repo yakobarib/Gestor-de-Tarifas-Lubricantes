@@ -19,3 +19,8 @@ Tarifa «anticuada»: más de 365 días.
 Cuenta sin coste/PVP, bajo mínimo (reglas y a mano), 1+2 sin caja, equivalencias sospechosas y
 tarifas de más de un año. No cuenta las referencias sin tarifa ni las no válidas: son informativas
 y lo dejarían siempre encendido.
+
+## «No se vende» (v1.7.0)
+
+Silencia una referencia sin precio sin descartarla del maestro: si la tarifa le pone precio, se
+trata como cualquier otra. Se guarda en `pricing_rules`, marca reservada `__no_se_vende__`.

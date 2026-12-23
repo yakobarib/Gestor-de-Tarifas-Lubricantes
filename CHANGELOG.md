@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.7.0] — 2026-12-23
+
+### Añadido
+- Diagnóstico: botón «No se vende» en las referencias sin precio, compartido por el equipo y reversible.
+
 ## [v1.6.0] — 2026-12-23
 
 ### Añadido
