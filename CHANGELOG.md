@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.7.1] — 2026-12-23
+
+### Corregido
+- Unidades por caja de AD Parts: 2 L = 12; grasas 450 g = 24, 1 kg = 12, 5 kg = 4.
+
 ## [v1.7.0] — 2026-12-23
 
 ### Añadido
