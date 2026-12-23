@@ -238,12 +238,27 @@ const ScreenHelp = (() => {
       exportaciones.</p>
       <ul>
         <li><strong>Cliente</strong>: uno solo (con lo que paga por envase) o todos a la vez.</li>
-        <li><strong>Dto. Millennium</strong>: escribe el del taller para consultarlo; no se guarda.</li>
+        <li><strong>Millennium</strong>: al elegir ese cliente aparece una casilla para el descuento del
+        taller que consultas; no se guarda. El general está en «Editar descuentos».</li>
         <li><strong>1+2</strong>: paga una caja a PVP y se lleva tres; solo de tres en tres. El resto de
         cajas y los envases sueltos, con su descuento. Los netos no tienen descuento.</li>
         <li>En rojo, lo que queda bajo el margen mínimo. Se puede hacer igualmente.</li>
         <li><strong>Editar descuentos</strong>: cuadro por marca y cliente, compartido por el equipo.</li>
         <li><strong>Descargar Excel</strong>: lo que ves (todas las filas), marcado como INTERNO.</li>
+      </ul>
+    ` },
+    {
+      key: 'diagnostics', label: 'Diagnóstico', html: `
+      <h4>Qué hace esta pantalla</h4>
+      <p>Revisa los datos y cuenta lo que conviene mirar. No cambia nada. Pulsa un aviso para ver
+      sus referencias y descárgalas en Excel.</p>
+      <ul>
+        <li><strong>Sin coste o sin PVP</strong>.</li>
+        <li><strong>Bajo el mínimo</strong>, separado entre reglas y precios puestos a mano.</li>
+        <li><strong>1+2 sin unidades por caja</strong>.</li>
+        <li><strong>Equivalencias sospechosas</strong>: el coste por litro de una es al menos 1,8 veces
+        el de otra. <strong>Sin tarifa</strong>: cruzadas pero no importadas.</li>
+        <li><strong>No válidas</strong> y <strong>fecha de las tarifas</strong> (en rojo, más de un año).</li>
       </ul>
     ` },
     {

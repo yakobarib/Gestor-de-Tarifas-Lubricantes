@@ -2,6 +2,14 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.2.0] — 2026-12-23
+
+### Añadido
+- **Pantalla Diagnóstico** (ADR 0108): avisos de datos con lista y Excel.
+
+### Cambiado
+- Beneficio: la casilla del descuento Millennium solo aparece al elegir ese cliente.
+
 ## [v1.1.1] — 2026-12-23
 
 ### Cambiado

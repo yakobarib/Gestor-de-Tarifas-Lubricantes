@@ -128,9 +128,11 @@ const ScreenProfit = (() => {
   }
 
   function renderMll() {
+    // Es el descuento del taller que se consulta, no el general: solo con ese cliente elegido.
+    const one = $('profitClient').value === 'mll';
+    if (!one) mllTyped = null;
+    $('profitMllField').classList.toggle('hidden', !one);
     $('profitMll').value = mll(Profit.loadTable());
-    const client = $('profitClient').value;
-    $('profitMll').disabled = !!client && client !== 'mll';
   }
 
   function renderGamas() {

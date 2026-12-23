@@ -94,5 +94,16 @@ const MasterCache = (() => {
     map.set(cacheKey(brandId, ref), { description, liters, isInvalid: !!invalid });
   }
 
-  return { refresh, get, isInvalid, setLocal };
+  /** Referencias marcadas como no válidas (para Diagnóstico). */
+  function invalidList() {
+    const out = [];
+    for (const [key, entry] of map) {
+      if (!entry.isInvalid) continue;
+      const i = key.indexOf('::');
+      out.push({ brandId: key.slice(0, i), ref: key.slice(i + 2), description: entry.description });
+    }
+    return out;
+  }
+
+  return { refresh, get, isInvalid, setLocal, invalidList };
 })();
