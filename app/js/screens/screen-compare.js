@@ -228,6 +228,7 @@ const ScreenCompare = (() => {
     const rows = [];
     for (const group of groups) {
       const cols = RANK_BRAND_COLUMNS.map(() => ({ state: 'sin_equivalencia' }));
+      const adCells = [];   // AD Parts y AD Standard del mismo producto (ver ADR 0106)
       for (const m of group.members) {
         const colIdx = rankColumnIndexForBrandKey(m.brandKey);
         if (colIdx < 0) continue; // marca fuera del ranking (Racing Oil, sin alias…)
@@ -255,6 +256,7 @@ const ScreenCompare = (() => {
         // 30 grupos reales traen los dos). Antes mandaba el primero en llegar, y si era un
         // marcador ("otro formato") se perdía el precio del segundo, que sí tenía ref real.
         // Ahora gana el miembro más resuelto; a igualdad, el primero (ADR 0091).
+        if (RANK_BRAND_COLUMNS[colIdx].id === 'ad_parts_aceite' && cell.state === 'ok') adCells.push(cell);
         if (STATE_RANK[cell.state] > STATE_RANK[cols[colIdx].state]) cols[colIdx] = cell;
       }
 
@@ -271,7 +273,8 @@ const ScreenCompare = (() => {
         else description = RANK_CATEGORY_LABELS[group.category] || group.category;
       }
       description = withSize(description, group).toUpperCase();   // todo en mayúsculas (ADR 0095)
-      rows.push({ groupId: group.groupId, category: group.category, description, cols });
+      const extraAd = adCells.filter(c => c.ref !== cols[0].ref);   // columna 0 = AD
+      rows.push({ groupId: group.groupId, category: group.category, description, cols, extraAd });
     }
     return rows;
   }
@@ -367,7 +370,9 @@ const ScreenCompare = (() => {
       description: row.description, category: row.category,
       items: row.cols
         .map((cell, i) => Object.assign({ brandId: RANK_BRAND_COLUMNS[i].id, label: RANK_BRAND_COLUMNS[i].label }, cell))
+        .concat(row.extraAd.map(cell => Object.assign({ brandId: 'ad_parts_aceite', label: 'AD Parts' }, cell)))
         .filter(x => x.state === 'ok')
+        .map(x => x.brandId === 'ad_parts_aceite' && x.gama === 'standard' ? Object.assign(x, { label: 'AD Standard' }) : x)
     }));
   }
 

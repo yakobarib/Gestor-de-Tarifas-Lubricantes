@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.101] — 2026-12-23
+
+### Corregido
+- Acercador: cuando un producto tiene AD Parts y AD Standard, las dos reciben propuesta (antes solo una).
+
 ## [v1.0.100] — 2026-12-23
 
 ### Añadido

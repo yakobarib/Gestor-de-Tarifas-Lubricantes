@@ -32,5 +32,11 @@ plantilla). No se pregunta al editar un margen porque Reglas guarda a cada tecla
 ## Límites
 
 - Depende de que las equivalencias crucen productos comparables.
-- Solo ve referencias con equivalencia; si un grupo trae AD Parts y AD Standard, solo una.
-- Los formatos 1+2 se comparan por PVP, no por lo que acaba pagando el cliente con la oferta.
+- Solo ve referencias con equivalencia.
+
+## Criterios confirmados por el usuario (2026-12-23)
+
+- Si AD no puede bajar más, las otras suben lo que haga falta, sin tope.
+- AD nunca queda más de un 10 % por debajo, suba lo que suba.
+- Los formatos 1+2 se comparan por PVP.
+- AD Standard sigue la misma regla que AD Parts (desde v1.0.101 entran las dos).

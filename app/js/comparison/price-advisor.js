@@ -55,10 +55,10 @@ const PriceAdvisor = (() => {
       for (const it of items) {
         if (!entries.has(keyOf(it))) entries.set(keyOf(it), { item: it, description: row.description, target: it.pvp, reasons: new Map() });
       }
-      const ad = items.find(i => i.brandId === AD) || null;
-      const ref = ad || items[0];
+      const ads = items.filter(i => i.brandId === AD);
+      const ref = ads[0] || items[0];
       const others = items.filter(i => i.brandId !== AD && i.brandId !== RACING && PriceCheck.sameSize(i, ref));
-      return { ad, others };
+      return { ads, others };
     });
     const entry = (it) => entries.get(keyOf(it));
     const raise = (it, pvp, why, text) => {
@@ -79,12 +79,13 @@ const PriceAdvisor = (() => {
 
     // 2. AD frente a la más barata de todas las filas en las que aparece.
     const cheapest = new Map();   // clave AD → { u, label }
-    for (const { ad, others } of data) {
-      if (!ad) continue;
-      for (const o of others) {
-        const u = unit(o, entry(o).target);
-        const prev = cheapest.get(keyOf(ad));
-        if (!prev || u < prev.u) cheapest.set(keyOf(ad), { u, label: o.label });
+    for (const { ads, others } of data) {
+      for (const ad of ads) {
+        for (const o of others.filter(o => PriceCheck.sameSize(o, ad))) {
+          const u = unit(o, entry(o).target);
+          const prev = cheapest.get(keyOf(ad));
+          if (!prev || u < prev.u) cheapest.set(keyOf(ad), { u, label: o.label });
+        }
       }
     }
     const adFloored = new Set();
@@ -114,13 +115,14 @@ const PriceAdvisor = (() => {
     }
 
     // 3. Las demás, por encima de AD y de su propio margen mínimo.
-    for (const { ad, others } of data) {
-      if (!ad) continue;
-      const need = unit(ad, entry(ad).target) / (1 - MIN_GAP);
-      for (const o of others) {
-        if (unit(o, o.pvp) < need - 1e-9) {
-          raise(o, ceil2(atUnit(o, need)), 'sobre_ad',
-            adFloored.has(keyOf(ad)) ? 'Sube para que AD quede por debajo (AD no puede bajar más)' : 'Sube para que AD quede por debajo');
+    for (const { ads, others } of data) {
+      for (const ad of ads) {
+        const need = unit(ad, entry(ad).target) / (1 - MIN_GAP);
+        for (const o of others.filter(o => PriceCheck.sameSize(o, ad))) {
+          if (unit(o, o.pvp) < need - 1e-9) {
+            raise(o, ceil2(atUnit(o, need)), 'sobre_ad',
+              adFloored.has(keyOf(ad)) ? 'Sube para que AD quede por debajo (AD no puede bajar más)' : 'Sube para que AD quede por debajo');
+          }
         }
       }
     }
