@@ -10,8 +10,9 @@ const ScreenProfit = (() => {
   const MAX_ON_SCREEN = 600;
   let lines = [];
   let view = 'client';   // 'client' (lista) | 'product' (todas las formas de venta)
-  // Cada pestaña recuerda su marca; '' = todas, solo en «Por producto».
-  const brandByView = { client: null, product: '' };
+  // Cada pestaña recuerda su marca; '' = todas.
+  const brandByView = { client: '', product: '' };
+  let pending = null;   // filas aún sin pintar de una sola marca: se añaden al bajar
   let building = 0;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,6 +69,7 @@ const ScreenProfit = (() => {
     const client = $('profitClient').value;
     const dtos = Profit.loadTable();
     const cols = [
+      ...($('profitBrand').value ? [] : [{ header: 'Marca', width: 14, get: l => l.brandLabel }]),
       { header: 'Ref', width: 16, get: l => l.ref },
       { header: 'Descripción', width: 48, get: l => l.description },
       { header: 'Formato', width: 10, get: l => l.format },
@@ -176,17 +178,38 @@ const ScreenProfit = (() => {
     return lines.filter(l => !format || l.format === format).filter(l => !text || l.description.toLowerCase().includes(text) || String(l.ref).toLowerCase().includes(text));
   }
 
+  const rowsHtml = (cols, list) => list.map(l => `<tr class="${l.line && l.first ? 'product-start' : ''}">${cols.map(c => cellHtml(c, l)).join('')}</tr>`).join('');
+
+  /** Con «Todas» las marcas, el tope de pantalla se reparte: si no, la primera lo llenaba entero. */
+  function sharedByBrand(cols, list, what) {
+    const groups = new Map();
+    for (const row of list) {
+      const id = (row.line || row).brandId;
+      if (!groups.has(id)) groups.set(id, []);
+      groups.get(id).push(row);
+    }
+    const quota = Math.floor(MAX_ON_SCREEN / Math.max(groups.size, 1));
+    return [...groups].map(([id, rows]) => {
+      let end = Math.min(quota, rows.length);
+      while (end < rows.length && rows[end].line && !rows[end].first) end++;   // producto entero
+      const note = end < rows.length
+        ? `<tr><td colspan="${cols.length}" class="muted">${esc(findBrand(id).label)}: se ven ${end} de ${rows.length} ${what}. Elige la marca para verlas todas.</td></tr>` : '';
+      return rowsHtml(cols, rows.slice(0, end)) + note;
+    }).join('');
+  }
+
   function render() {
     if (view === 'product') renderProducts();
     renderProductInfo();
     const { cols, list } = tableData();
-    $('profitHead').innerHTML = `<tr>${cols.map(c => `<th class="${c.fmt || c.right ? 'num' : ''}">${esc(c.header)}</th>`).join('')}</tr>`;
-    $('profitBody').innerHTML = list.slice(0, MAX_ON_SCREEN).map(l => `<tr class="${l.line && l.first ? 'product-start' : ''}">${cols.map(c => cellHtml(c, l)).join('')}</tr>`).join('')
-      || `<tr><td colspan="${cols.length}" class="muted">No hay nada que mostrar con esta selección.</td></tr>`;
     const what = view === 'product' ? 'líneas' : 'referencias';
-    $('profitCount').textContent = list.length > MAX_ON_SCREEN
-      ? `Se ven ${MAX_ON_SCREEN} de ${list.length} ${what}: filtra para ver el resto (el Excel las lleva todas).`
-      : `${list.length} ${what}`;
+    const all = !$('profitBrand').value;
+    pending = !all && list.length > MAX_ON_SCREEN ? { cols, rows: list.slice(MAX_ON_SCREEN) } : null;
+    $('profitHead').innerHTML = `<tr>${cols.map(c => `<th class="${c.fmt || c.right ? 'num' : ''}">${esc(c.header)}</th>`).join('')}</tr>`;
+    $('profitBody').innerHTML = (all && list.length > MAX_ON_SCREEN ? sharedByBrand(cols, list, what) : rowsHtml(cols, list.slice(0, MAX_ON_SCREEN)))
+      || `<tr><td colspan="${cols.length}" class="muted">No hay nada que mostrar con esta selección.</td></tr>`;
+    $('profitBody').closest('.table-wrap').scrollTop = 0;
+    $('profitCount').textContent = `${list.length} ${what}${all && list.length > MAX_ON_SCREEN ? ' (en pantalla, una muestra de cada marca; el Excel las lleva todas)' : ''}`;
   }
 
   async function rebuild() {
@@ -225,7 +248,6 @@ const ScreenProfit = (() => {
   function setView(next) {
     brandByView[view] = $('profitBrand').value;
     view = next;
-    $('profitBrand').options[0].hidden = view !== 'product';
     const changed = $('profitBrand').value !== brandByView[view];
     $('profitBrand').value = brandByView[view];
     document.querySelectorAll('[data-profit-view]').forEach(b => b.classList.toggle('active', b.dataset.profitView === view));
@@ -248,8 +270,8 @@ const ScreenProfit = (() => {
 
   function init() {
     const brands = BRANDS.filter(b => !b.pending);
-    $('profitBrand').innerHTML = '<option value="" hidden>Todas</option>' + brands.map(b => `<option value="${b.id}">${esc(b.label)}</option>`).join('');
-    $('profitBrand').value = brandByView.client = brands[0].id;
+    $('profitBrand').innerHTML = '<option value="">Todas</option>' + brands.map(b => `<option value="${b.id}">${esc(b.label)}</option>`).join('');
+    $('profitBrand').value = '';
     $('profitClient').innerHTML = '<option value="">Todos</option>' + Profit.CLIENTS.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join('');
     renderGamas();
     $('profitBrand').addEventListener('change', () => { renderGamas(); rebuild(); });
@@ -259,6 +281,12 @@ const ScreenProfit = (() => {
     $('profitSearch').addEventListener('input', render);
     $('profitExtra').addEventListener('input', render);
     $('btnProfitExcel').addEventListener('click', download);
+    const wrap = $('profitBody').closest('.table-wrap');
+    wrap.addEventListener('scroll', () => {
+      if (!pending || wrap.scrollTop + wrap.clientHeight < wrap.scrollHeight - 400) return;
+      $('profitBody').insertAdjacentHTML('beforeend', rowsHtml(pending.cols, pending.rows.splice(0, MAX_ON_SCREEN)));
+      if (!pending.rows.length) pending = null;
+    });
     document.querySelectorAll('[data-profit-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.profitView)));
     $('profitProduct').addEventListener('change', render);
     $('profitSaleKind').addEventListener('change', render);

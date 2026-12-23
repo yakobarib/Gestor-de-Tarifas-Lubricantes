@@ -2,6 +2,14 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.5.2] — 2026-12-23
+
+### Cambiado
+- Beneficio → Por cliente: marca «Todas» por defecto.
+
+### Corregido
+- Beneficio con todas las marcas solo enseñaba AD Parts (el tope de pantalla lo llenaba la primera): ahora se reparte, y con una marca las filas se cargan al bajar.
+
 ## [v1.5.1] — 2026-12-23
 
 ### Cambiado
