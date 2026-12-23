@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.5.1] — 2026-12-23
+
+### Cambiado
+- Tarifas, Beneficio, Exportación y ranking: la tarjeta acaba a la altura del panel lateral y solo hace scroll el listado.
+
 ## [v1.5.0] — 2026-12-23
 
 ### Cambiado
