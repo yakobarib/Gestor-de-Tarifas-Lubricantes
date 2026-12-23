@@ -1041,3 +1041,4 @@ td { border-bottom: 1px solid var(--ri-border); }
 /* PVP (Datos): procedencia del coste usado para el PVP */
 .cost-src{display:inline-block;margin-left:.25rem;padding:0 .3rem;border-radius:3px;font-size:.62rem;font-weight:600;letter-spacing:.02em;vertical-align:middle;color:var(--muted,#6b7280);background:rgba(127,127,127,.16);cursor:help}
 .profit-table th, .profit-table td { padding-left: 0.35rem; padding-right: 0.35rem; }
+.profit-table tr.product-start td { border-top: 2px solid var(--pico-muted-border-color); }

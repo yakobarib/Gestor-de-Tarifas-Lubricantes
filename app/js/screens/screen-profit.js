@@ -7,9 +7,12 @@
 const ScreenProfit = (() => {
   const $ = (id) => document.getElementById(id);
   const GAMA_LABELS = { normal: 'Normal', standard: 'Standard', sportcar: 'Sport Car', quimico: 'Químicos', default: 'General' };
-  const MAX_ON_SCREEN = 400;
+  const MAX_ON_SCREEN = 600;
   let lines = [];
-  let view = 'client';   // 'client' (lista) | 'product' (todas las formas de vender uno)
+  let view = 'client';   // 'client' (lista) | 'product' (todas las formas de venta)
+  // Cada pestaña recuerda su marca; '' = todas, solo en «Por producto».
+  const brandByView = { client: null, product: '' };
+  let building = 0;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -20,13 +23,12 @@ const ScreenProfit = (() => {
     : r.liters < 1 ? `${Math.round(r.liters * 1000)} g` : `${String(r.liters).replace('.', ',')} kg`;
   const gamaLabel = (g) => GAMA_LABELS[g] || g.charAt(0).toUpperCase() + g.slice(1).replace(/-/g, ' ');
   const low = (line, p) => p != null && p < line.min - 0.05;
-  const dtoFor = (line, client, table) => line.mode === 'pvp_neto' ? 0 : table[$('profitBrand').value][client];
+  const dtoFor = (line, client, table) => line.mode === 'pvp_neto' ? 0 : table[line.brandId][client];
+  const keyOf = (l) => `${l.brandId}|${l.gama}|${l.ref}`;
   /** «Si hiciera un X %»: una simulación que no se guarda. */
   const extraDto = () => { const v = parseFloat($('profitExtra').value); return v >= 0 && v <= 100 ? v : null; };
 
-  async function buildLines() {
-    const brandId = $('profitBrand').value;
-    const gama = $('profitGama').value;
+  async function brandLines(brandId, gama) {
     const rows = await MasterDB.getByBrandCurrentGamas(brandId);
     const levels = {};
     const levelFor = (g) => {
@@ -39,6 +41,7 @@ const ScreenProfit = (() => {
       }
       return levels[g];
     };
+    const brandLabel = findBrand(brandId).label;
     return rows.filter(r => !gama || r.gama === gama).map(r => {
       const level = levelFor(r.gama);
       if (!level) return null;
@@ -47,10 +50,17 @@ const ScreenProfit = (() => {
       if (!(pvp > 0 && cost > 0)) return null;
       const mode = (level.formatModes || {})[r.formatKey] || null;
       const units = r.unitsPerBox != null ? r.unitsPerBox : ExcelWriter.unitsPerBoxFallback(brandId, r.gama, r.liters);
-      return { ref: r.ref, description: Parser.upperOut(r.descriptionExport || r.description || ''), format: formatText(r),
+      return { brandId, brandLabel, gama: r.gama, ref: r.ref, description: Parser.upperOut(r.descriptionExport || r.description || ''), format: formatText(r),
         liters: r.liters, cost, pvp, mode, units: units > 0 ? units : null,
         min: PriceAdvisor.minMargin({ gama: r.gama, liters: r.liters }) };
     }).filter(Boolean).sort((a, b) => a.description.localeCompare(b.description, 'es') || a.liters - b.liters);
+  }
+
+  async function buildLines() {
+    const brandId = $('profitBrand').value;
+    const gama = $('profitGama').value;
+    const ids = brandId ? [brandId] : BRANDS.filter(b => !b.pending).map(b => b.id);
+    return (await Promise.all(ids.map(id => brandLines(id, gama)))).flat();
   }
 
   /** Columnas y filas según el cliente elegido; sirve para la pantalla y para el Excel. */
@@ -96,21 +106,35 @@ const ScreenProfit = (() => {
     return cols;
   }
 
-  const selectedLine = () => lines.find(l => l.ref === $('profitProduct').value) || null;
+  const selectedLine = () => lines.find(l => keyOf(l) === $('profitProduct').value) || null;
 
-  /** Vista por producto: una fila por forma de venta. */
+  /** Vista por producto: una fila por producto y forma de venta. */
   function productData() {
-    const line = selectedLine();
+    const one = selectedLine();
     const client = $('profitClient').value;
     const kind = $('profitSaleKind').value;
-    const rows = line ? Profit.productRows(line, Profit.loadTable()[$('profitBrand').value],
-      client ? [client] : Profit.CLIENTS.map(c => c.id), kind, extraDto()) : [];
-    const cols = [
+    const dtos = Profit.loadTable();
+    const clients = client ? [client] : Profit.CLIENTS.map(c => c.id);
+    const extra = extraDto();
+    const rows = [];
+    for (const line of one ? [one] : visibleLines()) {
+      Profit.productRows(line, dtos[line.brandId], clients, kind, extra)
+        .forEach((r, i) => rows.push(Object.assign(r, { line, first: i === 0 })));
+    }
+    // Con un solo producto sus datos van en la línea de arriba; con varios, en columnas.
+    const cols = one ? [] : [
+      ...($('profitBrand').value ? [] : [{ header: 'Marca', width: 14, group: true, get: r => r.line.brandLabel }]),
+      { header: 'Ref', width: 16, group: true, get: r => r.line.ref },
+      { header: 'Descripción', width: 44, group: true, get: r => r.line.description },
+      { header: 'Formato', width: 10, group: true, get: r => r.line.format },
+      { header: 'Coste', width: 11, group: true, fmt: 'eur', get: r => r.line.cost },
+      { header: 'PVP', width: 11, group: true, fmt: 'eur', get: r => r.line.pvp }
+    ];
+    cols.push(
       { header: 'Forma de venta', width: 36, get: r => r.label },
       { header: 'Dto', width: 8, fmt: 'pct', get: r => r.dto },
       { header: 'El cliente paga', width: 16, fmt: 'eur', get: r => r.paga },
-      { header: 'Se lleva', width: 18, get: r => r.lleva }
-    ];
+      { header: 'Se lleva', width: 18, get: r => r.lleva });
     if (rows.some(r => r.regalo != null)) cols.push({ header: 'Valor regalo', width: 14, fmt: 'eur', get: r => r.regalo });
     cols.push(
       { header: 'Ganas', width: 12, fmt: 'eur', get: r => r.gana },
@@ -120,10 +144,12 @@ const ScreenProfit = (() => {
 
   function renderProductInfo() {
     const line = view === 'product' ? selectedLine() : null;
-    $('profitProductInfo').classList.toggle('hidden', !line);
-    if (!line) return;
-    const note = line.mode !== '1x2' ? 'Sin oferta activada en Reglas: las cuentas son por 1 envase.'
-      : !line.units ? 'Faltan las unidades por caja: no se puede calcular la oferta.' : `Cajas de ${line.units}: las cuentas son por 3 cajas.`;
+    $('profitProductInfo').classList.toggle('hidden', view !== 'product');
+    if (view !== 'product') return;
+    const basis = 'Venta normal por 1 unidad; ofertas por 3 cajas.';
+    if (!line) { $('profitProductInfo').textContent = basis; return; }
+    const note = line.mode !== '1x2' ? 'Sin oferta activada en Reglas.'
+      : !line.units ? 'Faltan las unidades por caja: no se puede calcular la oferta.' : `Cajas de ${line.units}. ${basis}`;
     $('profitProductInfo').textContent = `${line.ref} · ${line.description} · Coste ${eur(line.cost)} · PVP ${eur(line.pvp)} · ${note}`;
   }
 
@@ -131,14 +157,14 @@ const ScreenProfit = (() => {
     const sel = $('profitProduct');
     const keep = sel.value;
     const list = visibleLines();
-    sel.innerHTML = list.map(l => `<option value="${esc(l.ref)}">${esc(l.ref)} — ${esc(l.description)} (${esc(l.format)})</option>`).join('');
-    const first = list.find(l => l.mode === '1x2' && l.units) || list[0];
-    sel.value = list.some(l => l.ref === keep) ? keep : first ? first.ref : '';
+    sel.innerHTML = '<option value="">Todos</option>' + list.map(l => `<option value="${esc(keyOf(l))}">${esc(l.ref)} — ${esc(l.description)} (${esc(l.format)})</option>`).join('');
+    sel.value = list.some(l => keyOf(l) === keep) ? keep : '';
   }
 
   const tableData = () => view === 'product' ? productData() : { cols: table(), list: visibleLines() };
 
   function cellHtml(col, l) {
+    if (col.group && !l.first) return '<td></td>';
     const v = col.get(l);
     const text = v == null ? '—' : col.fmt === 'eur' ? eur(v) : col.fmt === 'pct' ? pct(v) : v;
     return `<td class="${col.fmt || col.right ? 'num' : ''}${col.flag && low(l, v) ? ' below' : ''}">${esc(text)}</td>`;
@@ -155,15 +181,19 @@ const ScreenProfit = (() => {
     renderProductInfo();
     const { cols, list } = tableData();
     $('profitHead').innerHTML = `<tr>${cols.map(c => `<th class="${c.fmt || c.right ? 'num' : ''}">${esc(c.header)}</th>`).join('')}</tr>`;
-    $('profitBody').innerHTML = list.slice(0, MAX_ON_SCREEN).map(l => `<tr>${cols.map(c => cellHtml(c, l)).join('')}</tr>`).join('')
+    $('profitBody').innerHTML = list.slice(0, MAX_ON_SCREEN).map(l => `<tr class="${l.line && l.first ? 'product-start' : ''}">${cols.map(c => cellHtml(c, l)).join('')}</tr>`).join('')
       || `<tr><td colspan="${cols.length}" class="muted">No hay nada que mostrar con esta selección.</td></tr>`;
+    const what = view === 'product' ? 'líneas' : 'referencias';
     $('profitCount').textContent = list.length > MAX_ON_SCREEN
-      ? `Se ven ${MAX_ON_SCREEN} de ${list.length} referencias (el Excel las lleva todas).`
-      : `${list.length} ${view === 'product' ? (list.length === 1 ? 'forma de venta' : 'formas de venta') : 'referencias'}`;
+      ? `Se ven ${MAX_ON_SCREEN} de ${list.length} ${what}: filtra para ver el resto (el Excel las lleva todas).`
+      : `${list.length} ${what}`;
   }
 
   async function rebuild() {
-    lines = await buildLines();
+    const turn = ++building;
+    const next = await buildLines();
+    if (turn !== building) return;   // hubo otro cambio de filtro mientras cargaba
+    lines = next;
     renderFormats();
     render();
   }
@@ -180,7 +210,8 @@ const ScreenProfit = (() => {
   function renderGamas() {
     const brand = findBrand($('profitBrand').value);
     $('profitGama').innerHTML = '<option value="">Todas</option>'
-      + brand.gamas.map(g => `<option value="${g}">${esc(gamaLabel(g))}</option>`).join('');
+      + (brand ? brand.gamas.map(g => `<option value="${g}">${esc(gamaLabel(g))}</option>`).join('') : '');
+    $('profitGama').disabled = !brand;
   }
 
   function renderDiscountEditor() {
@@ -192,10 +223,14 @@ const ScreenProfit = (() => {
   }
 
   function setView(next) {
+    brandByView[view] = $('profitBrand').value;
     view = next;
+    $('profitBrand').options[0].hidden = view !== 'product';
+    const changed = $('profitBrand').value !== brandByView[view];
+    $('profitBrand').value = brandByView[view];
     document.querySelectorAll('[data-profit-view]').forEach(b => b.classList.toggle('active', b.dataset.profitView === view));
     document.querySelectorAll('.profit-product-only').forEach(el => el.classList.toggle('hidden', view !== 'product'));
-    render();
+    if (changed) { renderGamas(); rebuild(); } else render();
   }
 
   async function download() {
@@ -208,11 +243,13 @@ const ScreenProfit = (() => {
         const v = c.get(l);
         return v == null ? null : c.fmt ? Math.round(v * 100) / 100 : v;
       }))
-    }, brand.abbr, `Beneficio ${view === 'product' ? $('profitProduct').value : client ? client.label : 'todos'} INTERNO`, new Date().toISOString().slice(0, 10));
+    }, brand ? brand.abbr : 'TODAS', `Beneficio ${view === 'product' ? (selectedLine() ? selectedLine().ref : 'por producto') : client ? client.label : 'todos'} INTERNO`, new Date().toISOString().slice(0, 10));
   }
 
   function init() {
-    $('profitBrand').innerHTML = BRANDS.filter(b => !b.pending).map(b => `<option value="${b.id}">${esc(b.label)}</option>`).join('');
+    const brands = BRANDS.filter(b => !b.pending);
+    $('profitBrand').innerHTML = '<option value="" hidden>Todas</option>' + brands.map(b => `<option value="${b.id}">${esc(b.label)}</option>`).join('');
+    $('profitBrand').value = brandByView.client = brands[0].id;
     $('profitClient').innerHTML = '<option value="">Todos</option>' + Profit.CLIENTS.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join('');
     renderGamas();
     $('profitBrand').addEventListener('change', () => { renderGamas(); rebuild(); });
@@ -247,6 +284,7 @@ const ScreenProfit = (() => {
       if (screen !== 'profit') return;
       $('profitExtra').value = '';
       $('profitSaleKind').value = '';
+      $('profitProduct').value = '';
       $('profitSearch').value = '';
       $('profitFormat').value = '';
       $('profitDiscounts').classList.add('hidden');

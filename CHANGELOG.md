@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.5.0] — 2026-12-23
+
+### Cambiado
+- Beneficio → Por producto: arranca con todas las marcas y productos, filtros en orden marca, gama,
+  formato, forma de venta, cliente y producto; la venta normal se calcula por 1 unidad.
+
 ## [v1.4.0] — 2026-12-23
 
 ### Añadido

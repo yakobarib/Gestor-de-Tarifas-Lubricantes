@@ -44,17 +44,15 @@ const Profit = (() => {
     return { paga: pvp * units, gana: (pvp - 3 * cost) * units, pct };
   }
 
-  /** Todas las formas de vender un producto, sobre la misma cantidad para poder compararlas:
-   *  3 cajas si tiene la oferta (formato pequeño, activada en Reglas y con unidades por caja),
-   *  1 envase si no. `dtos`: descuentos de la marca; `clients`: ids a mostrar. */
+  /** Todas las formas de vender un producto: la venta normal, por 1 envase; las ofertas, por
+   *  3 cajas (activadas en Reglas y con unidades por caja). `dtos`: descuentos de la marca. */
   function productRows(line, dtos, clients, kind, extra) {
     const hasOffer = line.mode === '1x2' && line.units > 0;
-    const qty = hasOffer ? 3 * line.units : 1;
     const out = [];
     const normal = (label, dto) => {
       const d = line.mode === 'pvp_neto' ? 0 : dto;
       const s = sale(line.cost, line.pvp, d);
-      out.push({ label, dto: d, paga: s.paga * qty, lleva: qty === 1 ? '1 ud' : `${qty} uds`, regalo: null, gana: s.gana * qty, pct: s.pct, min: line.min });
+      out.push({ label, dto: d, paga: s.paga, lleva: '1 ud', regalo: null, gana: s.gana, pct: s.pct, min: line.min });
     };
     if (!kind || kind === 'normal') {
       for (const c of CLIENTS) if (clients.includes(c.id)) normal(`Normal · cliente ${c.label}`, dtos[c.id]);
@@ -63,7 +61,7 @@ const Profit = (() => {
     if (hasOffer) {
       const o = offer(line.cost, line.pvp, line.units);
       const base = { dto: null, paga: o.paga, gana: o.gana, pct: o.pct, min: line.min };
-      if (!kind || kind === '1x2') out.push(Object.assign({ label: 'Oferta 1+2 (todos)', lleva: `${qty} uds`, regalo: null }, base));
+      if (!kind || kind === '1x2') out.push(Object.assign({ label: 'Oferta 1+2 (todos)', lleva: `${3 * line.units} uds`, regalo: null }, base));
       // El regalo vale lo que nos cuesta una caja: por eso se gana lo mismo que con el 1+2.
       if (!kind || kind === 'regalo') out.push(Object.assign({ label: 'Oferta 1+1+regalo (todos)', lleva: `${2 * line.units} uds + regalo`, regalo: line.cost * line.units }, base));
     }
