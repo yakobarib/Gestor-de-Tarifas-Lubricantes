@@ -243,7 +243,11 @@ const ScreenHelp = (() => {
         <li><strong>1+2</strong>: paga una caja a PVP y se lleva tres; solo de tres en tres. El resto de
         cajas y los envases sueltos, con su descuento. Los netos no tienen descuento.</li>
         <li>En rojo, lo que queda bajo el margen mínimo. Se puede hacer igualmente.</li>
-        <li><strong>Editar descuentos</strong>: cuadro por marca y cliente, compartido por el equipo.</li>
+        <li><strong>Por producto</strong>: elige una referencia y ves juntas la venta normal de cada
+        cliente, el 1+2 y el 1+1+regalo, sobre la misma cantidad (3 cajas si tiene oferta). El regalo
+        vale lo que cuesta una caja, así que se gana lo mismo que con el 1+2.</li>
+        <li><strong>Editar descuentos</strong>: cuadro por marca y cliente, compartido por el equipo.
+        Pide confirmación antes de cambiar.</li>
         <li><strong>Descargar Excel</strong>: lo que ves (todas las filas), marcado como INTERNO.</li>
       </ul>
     ` },

@@ -2,6 +2,15 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.4.0] — 2026-12-23
+
+### Añadido
+- **Beneficio → Por producto** (ADR 0110): todas las formas de vender una referencia (normal por cliente, 1+2, 1+1+regalo).
+- Confirmación antes de cambiar un descuento.
+
+### Cambiado
+- Beneficio → Por cliente: se quita la columna «Venta».
+
 ## [v1.3.1] — 2026-12-23
 
 ### Cambiado

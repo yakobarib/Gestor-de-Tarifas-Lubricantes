@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=1.3.1">
+<link rel="stylesheet" href="css/styles.css?v=1.4.0">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -64,7 +64,7 @@
     <div class="sidebar-footer">
       <p>Diseñado por <strong>Yakoba Moreno</strong></p>
       <p>Desarrollado en <strong>Claude Code</strong></p>
-      <span class="sidebar-version">v1.3.1</span>
+      <span class="sidebar-version">v1.4.0</span>
     </div>
   </aside>
 
@@ -567,15 +567,22 @@
      ========================================================================== -->
 <section id="screen-profit" class="screen-section hidden">
   <article>
-    <h3>Beneficio por cliente</h3>
+    <h3>Beneficio</h3>
     <p class="muted" style="font-size:0.85rem;">Informe interno: no cambia precios ni exportaciones. En rojo, lo que queda por debajo del margen mínimo (25 % hasta 50 L, 20 % bidones y grasas, 15 % cubas). El 1+2 es por cajas completas, de tres en tres.</p>
+    <div class="mode-toggle">
+      <button type="button" class="mode-btn active" data-profit-view="client">Por cliente</button>
+      <button type="button" class="mode-btn" data-profit-view="product">Por producto</button>
+    </div>
     <div class="filter-row">
       <div class="field"><label for="profitBrand">Marca</label><select id="profitBrand"></select></div>
       <div class="field"><label for="profitGama">Gama</label><select id="profitGama"></select></div>
       <div class="field"><label for="profitFormat">Formato (L / kg)</label><select id="profitFormat"></select></div>
       <div class="field"><label for="profitClient">Cliente</label><select id="profitClient"></select></div>
       <div class="field"><label for="profitExtra">Si hiciera un % de dto.</label><input type="number" id="profitExtra" min="0" max="100" step="0.5" placeholder="Ej. 45"></div>
+      <div class="field profit-product-only hidden"><label for="profitSaleKind">Forma de venta</label>
+        <select id="profitSaleKind"><option value="">Todas</option><option value="normal">Normal</option><option value="1x2">1+2</option><option value="regalo">1+1+regalo</option></select></div>
       <div class="field" style="flex: 2 1 220px;"><label for="profitSearch">Buscar</label><input type="text" id="profitSearch" placeholder="Descripción o referencia…"></div>
+      <div class="field profit-product-only hidden" style="flex: 3 1 320px;"><label for="profitProduct">Producto</label><select id="profitProduct"></select></div>
     </div>
     <div class="advisor-actions">
       <button type="button" id="btnProfitExcel">Descargar Excel</button>
@@ -583,6 +590,7 @@
       <span id="profitCount" class="muted"></span>
     </div>
     <div id="profitDiscounts" class="table-wrap profit-discounts hidden"></div>
+    <p id="profitProductInfo" class="hint hidden"></p>
     <div class="table-wrap">
       <table class="preview profit-table">
         <thead id="profitHead"></thead>
@@ -710,65 +718,65 @@
      el siguiente <script> clásico ya ve como global (sin bundler, sin type=module
      — los módulos ES nativos fallan por CORS al abrir el HTML con file://).
      ========================================================================== -->
-<script src="js/core/storage.js?v=1.3.1"></script>
-<script src="js/core/theme.js?v=1.3.1"></script>
-<script src="js/core/fontsize.js?v=1.3.1"></script>
-<script src="js/core/fontfamily.js?v=1.3.1"></script>
-<script src="js/core/parser.js?v=1.3.1"></script>
-<script src="js/core/pricing.js?v=1.3.1"></script>
-<script src="js/core/history.js?v=1.3.1"></script>
-<script src="js/core/import-check.js?v=1.3.1"></script>
-<script src="js/core/rebrand-map.js?v=1.3.1"></script>
-<script src="js/core/brands.js?v=1.3.1"></script>
+<script src="js/core/storage.js?v=1.4.0"></script>
+<script src="js/core/theme.js?v=1.4.0"></script>
+<script src="js/core/fontsize.js?v=1.4.0"></script>
+<script src="js/core/fontfamily.js?v=1.4.0"></script>
+<script src="js/core/parser.js?v=1.4.0"></script>
+<script src="js/core/pricing.js?v=1.4.0"></script>
+<script src="js/core/history.js?v=1.4.0"></script>
+<script src="js/core/import-check.js?v=1.4.0"></script>
+<script src="js/core/rebrand-map.js?v=1.4.0"></script>
+<script src="js/core/brands.js?v=1.4.0"></script>
 <script type="module" src="js/core/neon-bridge.mjs"></script>
-<script src="js/core/auth.js?v=1.3.1"></script>
-<script src="js/core/neon-master.js?v=1.3.1"></script>
-<script src="js/core/neon-tariffs.js?v=1.3.1"></script>
-<script src="js/core/tariff-import-log.js?v=1.3.1"></script>
-<script src="js/core/neon-rules.js?v=1.3.1"></script>
-<script src="js/core/rules-audit.js?v=1.3.1"></script>
-<script src="js/core/rules-author.js?v=1.3.1"></script>
-<script src="js/core/rules-store.js?v=1.3.1"></script>
-<script src="js/core/neon-equivalences.js?v=1.3.1"></script>
-<script src="js/core/db.js?v=1.3.1"></script>
-<script src="js/core/master-cache.js?v=1.3.1"></script>
-<script src="js/core/migration.js?v=1.3.1"></script>
-<script src="js/core/store.js?v=1.3.1"></script>
-<script src="js/core/loaded-tariff.js?v=1.3.1"></script>
-<script src="js/core/router.js?v=1.3.1"></script>
+<script src="js/core/auth.js?v=1.4.0"></script>
+<script src="js/core/neon-master.js?v=1.4.0"></script>
+<script src="js/core/neon-tariffs.js?v=1.4.0"></script>
+<script src="js/core/tariff-import-log.js?v=1.4.0"></script>
+<script src="js/core/neon-rules.js?v=1.4.0"></script>
+<script src="js/core/rules-audit.js?v=1.4.0"></script>
+<script src="js/core/rules-author.js?v=1.4.0"></script>
+<script src="js/core/rules-store.js?v=1.4.0"></script>
+<script src="js/core/neon-equivalences.js?v=1.4.0"></script>
+<script src="js/core/db.js?v=1.4.0"></script>
+<script src="js/core/master-cache.js?v=1.4.0"></script>
+<script src="js/core/migration.js?v=1.4.0"></script>
+<script src="js/core/store.js?v=1.4.0"></script>
+<script src="js/core/loaded-tariff.js?v=1.4.0"></script>
+<script src="js/core/router.js?v=1.4.0"></script>
 
-<script src="js/profiles/excel-reader.js?v=1.3.1"></script>
-<script src="js/profiles/profile-repsol.js?v=1.3.1"></script>
-<script src="js/profiles/profile-ad-parts-tarifa.js?v=1.3.1"></script>
-<script src="js/profiles/profile-ad-parts-aceite.js?v=1.3.1"></script>
-<script src="js/profiles/profile-ad-parts-quimico.js?v=1.3.1"></script>
-<script src="js/profiles/profile-ad-parts-triple-neto.js?v=1.3.1"></script>
-<script src="js/profiles/profile-eni.js?v=1.3.1"></script>
-<script src="js/profiles/profile-racing-oil.js?v=1.3.1"></script>
-<script src="js/profiles/profile-shell.js?v=1.3.1"></script>
-<script src="js/profiles/profile-castrol.js?v=1.3.1"></script>
+<script src="js/profiles/excel-reader.js?v=1.4.0"></script>
+<script src="js/profiles/profile-repsol.js?v=1.4.0"></script>
+<script src="js/profiles/profile-ad-parts-tarifa.js?v=1.4.0"></script>
+<script src="js/profiles/profile-ad-parts-aceite.js?v=1.4.0"></script>
+<script src="js/profiles/profile-ad-parts-quimico.js?v=1.4.0"></script>
+<script src="js/profiles/profile-ad-parts-triple-neto.js?v=1.4.0"></script>
+<script src="js/profiles/profile-eni.js?v=1.4.0"></script>
+<script src="js/profiles/profile-racing-oil.js?v=1.4.0"></script>
+<script src="js/profiles/profile-shell.js?v=1.4.0"></script>
+<script src="js/profiles/profile-castrol.js?v=1.4.0"></script>
 
-<script src="js/export/excel-writer.js?v=1.3.1"></script>
-<script src="js/export/pdf-writer.js?v=1.3.1"></script>
+<script src="js/export/excel-writer.js?v=1.4.0"></script>
+<script src="js/export/pdf-writer.js?v=1.4.0"></script>
 
-<script src="js/comparison/equivalence-reader.js?v=1.3.1"></script>
-<script src="js/comparison/equivalence-index.js?v=1.3.1"></script>
-<script src="js/comparison/price-check.js?v=1.3.1"></script>
-<script src="js/comparison/price-advisor.js?v=1.3.1"></script>
-<script src="js/profit/profit.js?v=1.3.1"></script>
-<script src="js/diagnostics/diagnostics.js?v=1.3.1"></script>
+<script src="js/comparison/equivalence-reader.js?v=1.4.0"></script>
+<script src="js/comparison/equivalence-index.js?v=1.4.0"></script>
+<script src="js/comparison/price-check.js?v=1.4.0"></script>
+<script src="js/comparison/price-advisor.js?v=1.4.0"></script>
+<script src="js/profit/profit.js?v=1.4.0"></script>
+<script src="js/diagnostics/diagnostics.js?v=1.4.0"></script>
 
-<script src="js/screens/import-summary.js?v=1.3.1"></script>
-<script src="js/screens/screen-import.js?v=1.3.1"></script>
-<script src="js/screens/screen-tarifas.js?v=1.3.1"></script>
-<script src="js/screens/screen-rules.js?v=1.3.1"></script>
-<script src="js/screens/screen-advisor.js?v=1.3.1"></script>
-<script src="js/screens/screen-compare.js?v=1.3.1"></script>
-<script src="js/screens/screen-export.js?v=1.3.1"></script>
-<script src="js/screens/screen-profit.js?v=1.3.1"></script>
-<script src="js/screens/screen-diagnostics.js?v=1.3.1"></script>
-<script src="js/screens/screen-help.js?v=1.3.1"></script>
+<script src="js/screens/import-summary.js?v=1.4.0"></script>
+<script src="js/screens/screen-import.js?v=1.4.0"></script>
+<script src="js/screens/screen-tarifas.js?v=1.4.0"></script>
+<script src="js/screens/screen-rules.js?v=1.4.0"></script>
+<script src="js/screens/screen-advisor.js?v=1.4.0"></script>
+<script src="js/screens/screen-compare.js?v=1.4.0"></script>
+<script src="js/screens/screen-export.js?v=1.4.0"></script>
+<script src="js/screens/screen-profit.js?v=1.4.0"></script>
+<script src="js/screens/screen-diagnostics.js?v=1.4.0"></script>
+<script src="js/screens/screen-help.js?v=1.4.0"></script>
 
-<script src="js/app.js?v=1.3.1"></script>
+<script src="js/app.js?v=1.4.0"></script>
 </body>
 </html>

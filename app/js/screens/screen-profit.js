@@ -9,6 +9,7 @@ const ScreenProfit = (() => {
   const GAMA_LABELS = { normal: 'Normal', standard: 'Standard', sportcar: 'Sport Car', quimico: 'Químicos', default: 'General' };
   const MAX_ON_SCREEN = 400;
   let lines = [];
+  let view = 'client';   // 'client' (lista) | 'product' (todas las formas de vender uno)
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -61,8 +62,7 @@ const ScreenProfit = (() => {
       { header: 'Descripción', width: 48, get: l => l.description },
       { header: 'Formato', width: 10, get: l => l.format },
       { header: 'Coste', width: 11, fmt: 'eur', get: l => l.cost },
-      { header: 'PVP', width: 11, fmt: 'eur', get: l => l.pvp },
-      { header: 'Venta', width: 8, get: l => l.mode === '1x2' ? '1+2' : l.mode === 'pvp_neto' ? 'Neto' : 'Normal' }
+      { header: 'PVP', width: 11, fmt: 'eur', get: l => l.pvp }
     ];
     const sold = (id, l) => Profit.sale(l.cost, l.pvp, dtoFor(l, id, dtos));
     if (client) {
@@ -96,6 +96,48 @@ const ScreenProfit = (() => {
     return cols;
   }
 
+  const selectedLine = () => lines.find(l => l.ref === $('profitProduct').value) || null;
+
+  /** Vista por producto: una fila por forma de venta. */
+  function productData() {
+    const line = selectedLine();
+    const client = $('profitClient').value;
+    const kind = $('profitSaleKind').value;
+    const rows = line ? Profit.productRows(line, Profit.loadTable()[$('profitBrand').value],
+      client ? [client] : Profit.CLIENTS.map(c => c.id), kind, extraDto()) : [];
+    const cols = [
+      { header: 'Forma de venta', width: 36, get: r => r.label },
+      { header: 'Dto', width: 8, fmt: 'pct', get: r => r.dto },
+      { header: 'El cliente paga', width: 16, fmt: 'eur', get: r => r.paga },
+      { header: 'Se lleva', width: 18, get: r => r.lleva }
+    ];
+    if (rows.some(r => r.regalo != null)) cols.push({ header: 'Valor regalo', width: 14, fmt: 'eur', get: r => r.regalo });
+    cols.push(
+      { header: 'Ganas', width: 12, fmt: 'eur', get: r => r.gana },
+      { header: 'Ganas %', width: 10, fmt: 'pct', get: r => r.pct, flag: true });
+    return { cols, list: rows };
+  }
+
+  function renderProductInfo() {
+    const line = view === 'product' ? selectedLine() : null;
+    $('profitProductInfo').classList.toggle('hidden', !line);
+    if (!line) return;
+    const note = line.mode !== '1x2' ? 'Sin oferta activada en Reglas: las cuentas son por 1 envase.'
+      : !line.units ? 'Faltan las unidades por caja: no se puede calcular la oferta.' : `Cajas de ${line.units}: las cuentas son por 3 cajas.`;
+    $('profitProductInfo').textContent = `${line.ref} · ${line.description} · Coste ${eur(line.cost)} · PVP ${eur(line.pvp)} · ${note}`;
+  }
+
+  function renderProducts() {
+    const sel = $('profitProduct');
+    const keep = sel.value;
+    const list = visibleLines();
+    sel.innerHTML = list.map(l => `<option value="${esc(l.ref)}">${esc(l.ref)} — ${esc(l.description)} (${esc(l.format)})</option>`).join('');
+    const first = list.find(l => l.mode === '1x2' && l.units) || list[0];
+    sel.value = list.some(l => l.ref === keep) ? keep : first ? first.ref : '';
+  }
+
+  const tableData = () => view === 'product' ? productData() : { cols: table(), list: visibleLines() };
+
   function cellHtml(col, l) {
     const v = col.get(l);
     const text = v == null ? '—' : col.fmt === 'eur' ? eur(v) : col.fmt === 'pct' ? pct(v) : v;
@@ -109,14 +151,15 @@ const ScreenProfit = (() => {
   }
 
   function render() {
-    const cols = table();
-    const list = visibleLines();
+    if (view === 'product') renderProducts();
+    renderProductInfo();
+    const { cols, list } = tableData();
     $('profitHead').innerHTML = `<tr>${cols.map(c => `<th class="${c.fmt || c.right ? 'num' : ''}">${esc(c.header)}</th>`).join('')}</tr>`;
     $('profitBody').innerHTML = list.slice(0, MAX_ON_SCREEN).map(l => `<tr>${cols.map(c => cellHtml(c, l)).join('')}</tr>`).join('')
-      || `<tr><td colspan="${cols.length}" class="muted">No hay referencias con precio para esta selección.</td></tr>`;
+      || `<tr><td colspan="${cols.length}" class="muted">No hay nada que mostrar con esta selección.</td></tr>`;
     $('profitCount').textContent = list.length > MAX_ON_SCREEN
       ? `Se ven ${MAX_ON_SCREEN} de ${list.length} referencias (el Excel las lleva todas).`
-      : `${list.length} referencias`;
+      : `${list.length} ${view === 'product' ? (list.length === 1 ? 'forma de venta' : 'formas de venta') : 'referencias'}`;
   }
 
   async function rebuild() {
@@ -148,17 +191,24 @@ const ScreenProfit = (() => {
     }</tbody></table><p class="muted">Descuento en %. Se guarda para todo el equipo al cambiar cada casilla.</p>`;
   }
 
+  function setView(next) {
+    view = next;
+    document.querySelectorAll('[data-profit-view]').forEach(b => b.classList.toggle('active', b.dataset.profitView === view));
+    document.querySelectorAll('.profit-product-only').forEach(el => el.classList.toggle('hidden', view !== 'product'));
+    render();
+  }
+
   async function download() {
-    const cols = table();
+    const { cols, list } = tableData();
     const client = Profit.CLIENTS.find(c => c.id === $('profitClient').value);
     const brand = findBrand($('profitBrand').value);
     await ExcelWriter.exportTableExcel({
       sheetName: 'Beneficio', columns: cols,
-      rows: visibleLines().map(l => cols.map(c => {
+      rows: list.map(l => cols.map(c => {
         const v = c.get(l);
         return v == null ? null : c.fmt ? Math.round(v * 100) / 100 : v;
       }))
-    }, brand.abbr, `Beneficio ${client ? client.label : 'todos'} INTERNO`, new Date().toISOString().slice(0, 10));
+    }, brand.abbr, `Beneficio ${view === 'product' ? $('profitProduct').value : client ? client.label : 'todos'} INTERNO`, new Date().toISOString().slice(0, 10));
   }
 
   function init() {
@@ -172,6 +222,9 @@ const ScreenProfit = (() => {
     $('profitSearch').addEventListener('input', render);
     $('profitExtra').addEventListener('input', render);
     $('btnProfitExcel').addEventListener('click', download);
+    document.querySelectorAll('[data-profit-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.profitView)));
+    $('profitProduct').addEventListener('change', render);
+    $('profitSaleKind').addEventListener('change', render);
     $('btnProfitDiscounts').addEventListener('click', () => {
       $('profitDiscounts').classList.toggle('hidden');
       renderDiscountEditor();
@@ -180,7 +233,12 @@ const ScreenProfit = (() => {
       const { brand, client } = e.target.dataset;
       const v = parseFloat(e.target.value);
       const dtos = Profit.loadTable();
-      if (!(v >= 0 && v <= 100)) { e.target.value = dtos[brand][client]; return; }
+      const old = dtos[brand][client];
+      const who = Profit.CLIENTS.find(c => c.id === client).label;
+      if (!(v >= 0 && v <= 100) || v === old || !confirm(`Vas a cambiar el descuento de ${findBrand(brand).label} para el cliente ${who}: ${old} % → ${v} %.\n\nVale para todo el equipo. ¿Cambiarlo?`)) {
+        e.target.value = old;
+        return;
+      }
       dtos[brand][client] = v;
       Profit.saveTable(dtos);
       render();
@@ -188,6 +246,7 @@ const ScreenProfit = (() => {
     Store.on('screen:changed', (screen) => {
       if (screen !== 'profit') return;
       $('profitExtra').value = '';
+      $('profitSaleKind').value = '';
       $('profitSearch').value = '';
       $('profitFormat').value = '';
       $('profitDiscounts').classList.add('hidden');
