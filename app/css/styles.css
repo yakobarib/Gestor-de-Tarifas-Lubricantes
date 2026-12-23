@@ -912,7 +912,7 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
   --ri-bg: #F4F4F4; --ri-surface: #fff; --ri-surface2: #F4F4F4; --ri-border: #D8D8D8;
   --ri-text: #002D5A; --ri-text-dim: #4a5568; --ri-text-faint: #718096;
   --ri-green: #2e7d32; --ri-blue: #002D5A; --ri-orange: #b45309;
-  --shadow-float: 0 4px 16px rgba(15,23,42,.08), 0 1px 3px rgba(15,23,42,.06);
+  --shadow-float: 0 4px 20px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3);
   --pico-primary-hover: #b8050f; --pico-modal-overlay-background-color: rgba(0,45,90,.45);
 }
 @media (prefers-color-scheme: light) {
@@ -920,7 +920,7 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
     --ri-bg: #F4F4F4; --ri-surface: #fff; --ri-surface2: #F4F4F4; --ri-border: #D8D8D8;
     --ri-text: #002D5A; --ri-text-dim: #4a5568; --ri-text-faint: #718096;
     --ri-green: #2e7d32; --ri-blue: #002D5A; --ri-orange: #b45309;
-    --shadow-float: 0 4px 16px rgba(15,23,42,.08), 0 1px 3px rgba(15,23,42,.06);
+    --shadow-float: 0 4px 20px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3);
     --pico-primary-hover: #b8050f;
   }
 }
