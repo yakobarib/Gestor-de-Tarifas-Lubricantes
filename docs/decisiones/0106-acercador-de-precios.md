@@ -26,6 +26,9 @@ no cambia nada. Racing Oil no entra en las reglas de subida.
 Al copiar Reglas entre gamas («Todas las gamas», plantillas) cada gama conserva sus PVP manuales:
 antes se sustituían por los de la gama copiada.
 
+Quitarlos es una acción aparte y explícita en Reglas (aviso con botón, y pregunta al volver a la
+plantilla). No se pregunta al editar un margen porque Reglas guarda a cada tecla.
+
 ## Límites
 
 - Depende de que las equivalencias crucen productos comparables.

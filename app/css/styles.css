@@ -775,6 +775,11 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 .ranking-cell .ref { font-family: ui-monospace, monospace; }
 .advisor-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.6rem; }
 .advisor-actions button { width: auto; margin: 0; }
+#advisorSave:not(:disabled) { animation: blink-save 1s ease-in-out infinite; }
+@keyframes blink-save { 50% { opacity: 0.45; box-shadow: 0 0 0 4px rgba(200, 150, 0, 0.55); } }
+@media (prefers-reduced-motion: reduce) { #advisorSave:not(:disabled) { animation: none; box-shadow: 0 0 0 3px rgba(200, 150, 0, 0.8); } }
+.manual-notice { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin-bottom: 0.8rem; padding: 0.5rem 0.8rem; border: 1px solid rgba(200, 150, 0, 0.7); border-radius: var(--radius-sm); background: rgba(200, 150, 0, 0.12); }
+.manual-notice button { width: auto; margin: 0; }
 .advisor-table td.num { white-space: nowrap; }
 .advisor-table th, .advisor-table td { padding-left: 0.35rem; padding-right: 0.35rem; }
 .advisor-table td.prod { min-width: 0; white-space: normal; }

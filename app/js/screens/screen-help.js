@@ -209,7 +209,8 @@ const ScreenHelp = (() => {
         <li>Puedes escribir otro precio; por debajo del margen mínimo no se guarda. Los cambios de más
         del 20 % salen resaltados: revisa que el cruce de referencias sea correcto.</li>
         <li>Un PVP manual no cambia al importar una tarifa nueva. Si deja de llegar al margen mínimo,
-        el acercador lo avisa (en referencias con equivalencia). Para quitarlo, borra la casilla de PVP manual en Exportación.</li>
+        el acercador lo avisa (en referencias con equivalencia). Para quitarlo, borra la casilla de PVP manual en Exportación, o quítalos todos desde
+        Reglas: cuando una marca o gama tiene precios a mano aparece un aviso con el botón para volver a las reglas.</li>
       </ul>
       <h4>Cómo buscar</h4>
       <ul>

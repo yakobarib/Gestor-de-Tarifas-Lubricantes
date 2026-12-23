@@ -284,6 +284,49 @@ const ScreenRules = (() => {
     const legend = $('rulesLevelLegend');
     if (legend) legend.innerHTML = '';
     $('levelsContainer').innerHTML = '';
+    $('rulesManualNotice').classList.add('hidden');
+  }
+
+  /** PVP manuales del nivel PVP en las gamas elegidas: [{ gama, ref }]. */
+  function manualPrices(brand) {
+    return templateScope(brand).flatMap(g => {
+      const cfg = RulesStore.load(brand.id, g);
+      const pvp = cfg && (cfg.priceLevels || []).find(l => l.id === 'pvp');
+      return Object.keys((pvp && pvp.manualOverride) || {}).map(ref => ({ gama: g, ref }));
+    });
+  }
+
+  /** Aviso fijo mientras haya precios manuales: cambiar un margen no los mueve (ADR 0106). */
+  function renderManualNotice() {
+    const brand = findBrand(currentBrandId);
+    const n = brand ? manualPrices(brand).length : 0;
+    $('rulesManualNotice').classList.toggle('hidden', !n);
+    $('rulesManualText').textContent = n === 1
+      ? 'Hay 1 precio puesto a mano. Manda sobre las reglas: cambiar un margen no lo mueve.'
+      : `Hay ${n} precios puestos a mano. Mandan sobre las reglas: cambiar un margen no los mueve.`;
+  }
+
+  function removeManualPrices(brand) {
+    for (const g of templateScope(brand)) {
+      const cfg = RulesStore.load(brand.id, g);
+      const pvp = cfg && (cfg.priceLevels || []).find(l => l.id === 'pvp');
+      if (!pvp || !Object.keys(pvp.manualOverride || {}).length) continue;
+      pvp.manualOverride = {};
+      // Directo al almacén: `saveConfig` los conservaría.
+      RulesStore.save(brand.id, g, cfg);
+      Store.emit('rules:changed', { brandId: brand.id, gama: g });
+    }
+    renderLevels();
+  }
+
+  function askRemoveManualPrices() {
+    const brand = findBrand(currentBrandId);
+    if (!brand) return;
+    const list = manualPrices(brand);
+    if (!list.length) return;
+    const refs = list.slice(0, 10).map(x => x.ref).join(', ') + (list.length > 10 ? '…' : '');
+    if (!confirm(`¿Quitar ${list.length} precio(s) puesto(s) a mano de ${brand.label}?\n\nReferencias: ${refs}\n\nVolverán al precio que salga de las reglas, para todo el equipo. Quedan anotados en el historial.`)) return;
+    removeManualPrices(brand);
   }
 
   /** Qué bases de coste tienen datos reales para esta marca/gama en el maestro — para no
@@ -350,6 +393,7 @@ const ScreenRules = (() => {
     renderLevelLegend();
     const el = $('levelsContainer');
     el.innerHTML = levelCardHtml(cfg.priceLevels[index], index, avail, formats);
+    renderManualNotice();
   }
 
   function formatToggleCell(lvl, formatKey, mode) {
@@ -556,6 +600,7 @@ const ScreenRules = (() => {
     if (btnSave) btnSave.addEventListener('click', saveAsTemplate);
     const btnReset = $('btnResetTemplate');
     if (btnReset) btnReset.addEventListener('click', resetToTemplate);
+    $('btnRemoveManual').addEventListener('click', askRemoveManualPrices);
     // Reinicio a "Ninguna" al entrar en Reglas desde otra pestaña (pedido por Yako,
     // mismo motivo que Comparación, ver ADR 0079) — sin esto, volver aquí después de
     // haber editado una marca la deja seleccionada, con el riesgo de tocar sus reglas
@@ -598,7 +643,9 @@ const ScreenRules = (() => {
     const warning = old.length ? ` OJO: ${old.join(', ')} no tiene plantilla propia y recibiría la antigua común de la marca.` : '';
     if (!confirm(`¿Volver a la plantilla por defecto de ${brand.label} para ${scopeLabel}? Se pierde lo que hayas cambiado a mano en ese ámbito.${warning}`)) return;
     for (const x of items) saveConfig(currentBrandId, x.g, x.template);
-    renderLevels();
+    const n = manualPrices(brand).length;
+    if (n && confirm(`Además hay ${n} precio(s) puesto(s) a mano.\n\nAceptar: quitarlos y usar las reglas.\nCancelar: conservarlos.`)) removeManualPrices(brand);
+    else renderLevels();
   }
 
   function init() {

@@ -2,6 +2,14 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.0.100] — 2026-12-23
+
+### Añadido
+- Reglas: aviso cuando la marca o gama tiene precios puestos a mano, con botón para quitarlos; al volver a la plantilla pregunta si conservarlos.
+
+### Cambiado
+- «Guardar marcadas» del acercador parpadea mientras haya filas sin guardar.
+
 ## [v1.0.99] — 2026-12-23
 
 ### Añadido
