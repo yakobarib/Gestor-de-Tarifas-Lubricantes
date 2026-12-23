@@ -776,6 +776,7 @@ input[type="number"].manual-pvp-input.is-manual { background-color: #fde68a; fon
 .advisor-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.6rem; }
 .advisor-actions button { width: auto; margin: 0; }
 .profit-table td.num { white-space: nowrap; text-align: right; }
+.profit-table th.num { text-align: right; }
 .profit-table td.below { color: #b04040; font-weight: 700; background: rgba(176, 64, 64, 0.10); }
 .profit-discounts { margin-bottom: 0.8rem; }
 .profit-discounts input { width: 5rem; margin: 0; }

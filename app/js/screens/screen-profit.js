@@ -15,6 +15,9 @@ const ScreenProfit = (() => {
   const num = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const eur = (v) => v == null ? '—' : `${num(v)} €`;
   const pct = (v) => v == null ? '—' : `${Math.round(v)} %`;
+  /** Las grasas van en kilos reales (ADR 0104). */
+  const formatText = (r) => !/^grasas?$/.test(r.gama) || !(r.liters > 0) ? Parser.formatLabel(r.liters)
+    : r.liters < 1 ? `${Math.round(r.liters * 1000)} g` : `${String(r.liters).replace('.', ',')} kg`;
   const gamaLabel = (g) => GAMA_LABELS[g] || g.charAt(0).toUpperCase() + g.slice(1).replace(/-/g, ' ');
   const low = (line, p) => p != null && p < line.min - 0.05;
   const mll = (table) => mllTyped != null ? mllTyped : table[$('profitBrand').value].mll;
@@ -44,7 +47,7 @@ const ScreenProfit = (() => {
       if (!(pvp > 0 && cost > 0)) return null;
       const mode = (level.formatModes || {})[r.formatKey] || null;
       const units = r.unitsPerBox != null ? r.unitsPerBox : ExcelWriter.unitsPerBoxFallback(brandId, r.gama, r.liters);
-      return { ref: r.ref, description: Parser.upperOut(r.descriptionExport || r.description || ''), format: Parser.formatLabel(r.liters),
+      return { ref: r.ref, description: Parser.upperOut(r.descriptionExport || r.description || ''), format: formatText(r),
         liters: r.liters, cost, pvp, mode, units: units > 0 ? units : null,
         min: PriceAdvisor.minMargin({ gama: r.gama, liters: r.liters }) };
     }).filter(Boolean).sort((a, b) => a.description.localeCompare(b.description, 'es') || a.liters - b.liters);
@@ -79,8 +82,8 @@ const ScreenProfit = (() => {
     }
     const offer = (l) => l.mode === '1x2' ? Profit.offer(l.cost, l.pvp, l.units) : null;
     cols.push(
-      { header: 'Uds/caja', width: 9, get: l => l.mode === '1x2' ? l.units : null },
-      { header: '1+2: paga (3 cajas)', width: 17, fmt: 'eur', get: l => offer(l) && offer(l).paga },
+      { header: 'Uds/caja', width: 9, right: true, get: l => l.mode === '1x2' ? l.units : null },
+      { header: '1+2: paga', width: 17, fmt: 'eur', get: l => offer(l) && offer(l).paga },
       { header: '1+2: ganas', width: 12, fmt: 'eur', get: l => offer(l) && offer(l).gana },
       { header: '1+2: %', width: 9, fmt: 'pct', get: l => offer(l) && offer(l).pct, flag: true });
     return cols;
@@ -89,18 +92,19 @@ const ScreenProfit = (() => {
   function cellHtml(col, l) {
     const v = col.get(l);
     const text = v == null ? '—' : col.fmt === 'eur' ? eur(v) : col.fmt === 'pct' ? pct(v) : v;
-    return `<td class="${col.fmt ? 'num' : ''}${col.flag && low(l, v) ? ' below' : ''}">${esc(text)}</td>`;
+    return `<td class="${col.fmt || col.right ? 'num' : ''}${col.flag && low(l, v) ? ' below' : ''}">${esc(text)}</td>`;
   }
 
   function visibleLines() {
     const text = $('profitSearch').value.trim().toLowerCase();
-    return lines.filter(l => !text || l.description.toLowerCase().includes(text) || String(l.ref).toLowerCase().includes(text));
+    const format = $('profitFormat').value;
+    return lines.filter(l => !format || l.format === format).filter(l => !text || l.description.toLowerCase().includes(text) || String(l.ref).toLowerCase().includes(text));
   }
 
   function render() {
     const cols = table();
     const list = visibleLines();
-    $('profitHead').innerHTML = `<tr>${cols.map(c => `<th>${esc(c.header)}</th>`).join('')}</tr>`;
+    $('profitHead').innerHTML = `<tr>${cols.map(c => `<th class="${c.fmt || c.right ? 'num' : ''}">${esc(c.header)}</th>`).join('')}</tr>`;
     $('profitBody').innerHTML = list.slice(0, MAX_ON_SCREEN).map(l => `<tr>${cols.map(c => cellHtml(c, l)).join('')}</tr>`).join('')
       || `<tr><td colspan="${cols.length}" class="muted">No hay referencias con precio para esta selección.</td></tr>`;
     $('profitCount').textContent = list.length > MAX_ON_SCREEN
@@ -110,7 +114,17 @@ const ScreenProfit = (() => {
 
   async function rebuild() {
     lines = await buildLines();
+    renderFormats();
     render();
+  }
+
+  /** Solo los formatos que hay en la marca y gama elegidas; conserva el elegido si sigue. */
+  function renderFormats() {
+    const sel = $('profitFormat');
+    const keep = sel.value;
+    const formats = [...new Set([...lines].sort((a, b) => a.liters - b.liters).map(l => l.format))];
+    sel.innerHTML = '<option value="">Todos</option>' + formats.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+    sel.value = formats.includes(keep) ? keep : '';
   }
 
   function renderMll() {
@@ -152,6 +166,7 @@ const ScreenProfit = (() => {
     renderGamas();
     $('profitBrand').addEventListener('change', () => { mllTyped = null; renderGamas(); renderMll(); rebuild(); });
     $('profitGama').addEventListener('change', rebuild);
+    $('profitFormat').addEventListener('change', render);
     $('profitClient').addEventListener('change', () => { renderMll(); render(); });
     $('profitSearch').addEventListener('input', render);
     $('profitMll').addEventListener('input', (e) => {
@@ -178,6 +193,7 @@ const ScreenProfit = (() => {
       if (screen !== 'profit') return;
       mllTyped = null;
       $('profitSearch').value = '';
+      $('profitFormat').value = '';
       $('profitDiscounts').classList.add('hidden');
       renderMll();
       rebuild();

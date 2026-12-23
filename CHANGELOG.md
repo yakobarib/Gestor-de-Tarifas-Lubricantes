@@ -2,6 +2,11 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.1.1] — 2026-12-23
+
+### Cambiado
+- Beneficio: filtro por formato, grasas en kg, «1+2: paga», unidades por caja a la derecha y entrada del menú antes de Exportación.
+
 ## [v1.1.0] — 2026-12-23
 
 ### Añadido
