@@ -9,7 +9,6 @@ const ScreenProfit = (() => {
   const GAMA_LABELS = { normal: 'Normal', standard: 'Standard', sportcar: 'Sport Car', quimico: 'Químicos', default: 'General' };
   const MAX_ON_SCREEN = 400;
   let lines = [];
-  let mllTyped = null;   // descuento Millennium escrito a mano: no se guarda
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -20,9 +19,9 @@ const ScreenProfit = (() => {
     : r.liters < 1 ? `${Math.round(r.liters * 1000)} g` : `${String(r.liters).replace('.', ',')} kg`;
   const gamaLabel = (g) => GAMA_LABELS[g] || g.charAt(0).toUpperCase() + g.slice(1).replace(/-/g, ' ');
   const low = (line, p) => p != null && p < line.min - 0.05;
-  const mll = (table) => mllTyped != null ? mllTyped : table[$('profitBrand').value].mll;
-  const dtoFor = (line, client, table) => line.mode === 'pvp_neto' ? 0
-    : client === 'mll' ? mll(table) : table[$('profitBrand').value][client];
+  const dtoFor = (line, client, table) => line.mode === 'pvp_neto' ? 0 : table[$('profitBrand').value][client];
+  /** «Si hiciera un X %»: una simulación que no se guarda. */
+  const extraDto = () => { const v = parseFloat($('profitExtra').value); return v >= 0 && v <= 100 ? v : null; };
 
   async function buildLines() {
     const brandId = $('profitBrand').value;
@@ -74,11 +73,19 @@ const ScreenProfit = (() => {
         { header: 'Ganas %', width: 10, fmt: 'pct', get: l => sold(client, l).pct, flag: true });
     } else {
       for (const c of Profit.CLIENTS) {
-        const name = c.id === 'mll' ? `${c.label} ${mll(dtos)} %` : c.label;
+        const name = c.label;
         cols.push(
           { header: `${name}: ganas`, width: 14, fmt: 'eur', get: l => sold(c.id, l).gana },
           { header: `${name}: %`, width: 10, fmt: 'pct', get: l => sold(c.id, l).pct, flag: true });
       }
+    }
+    const extra = extraDto();
+    if (extra != null) {
+      const at = (l) => Profit.sale(l.cost, l.pvp, l.mode === 'pvp_neto' ? 0 : extra);
+      cols.push(
+        { header: `Con ${extra} %: paga`, width: 14, fmt: 'eur', get: l => at(l).paga },
+        { header: `Con ${extra} %: ganas`, width: 14, fmt: 'eur', get: l => at(l).gana },
+        { header: `Con ${extra} %: %`, width: 11, fmt: 'pct', get: l => at(l).pct, flag: true });
     }
     const offer = (l) => l.mode === '1x2' ? Profit.offer(l.cost, l.pvp, l.units) : null;
     cols.push(
@@ -127,14 +134,6 @@ const ScreenProfit = (() => {
     sel.value = formats.includes(keep) ? keep : '';
   }
 
-  function renderMll() {
-    // Es el descuento del taller que se consulta, no el general: solo con ese cliente elegido.
-    const one = $('profitClient').value === 'mll';
-    if (!one) mllTyped = null;
-    $('profitMllField').classList.toggle('hidden', !one);
-    $('profitMll').value = mll(Profit.loadTable());
-  }
-
   function renderGamas() {
     const brand = findBrand($('profitBrand').value);
     $('profitGama').innerHTML = '<option value="">Todas</option>'
@@ -166,16 +165,12 @@ const ScreenProfit = (() => {
     $('profitBrand').innerHTML = BRANDS.filter(b => !b.pending).map(b => `<option value="${b.id}">${esc(b.label)}</option>`).join('');
     $('profitClient').innerHTML = '<option value="">Todos</option>' + Profit.CLIENTS.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join('');
     renderGamas();
-    $('profitBrand').addEventListener('change', () => { mllTyped = null; renderGamas(); renderMll(); rebuild(); });
+    $('profitBrand').addEventListener('change', () => { renderGamas(); rebuild(); });
     $('profitGama').addEventListener('change', rebuild);
     $('profitFormat').addEventListener('change', render);
-    $('profitClient').addEventListener('change', () => { renderMll(); render(); });
+    $('profitClient').addEventListener('change', render);
     $('profitSearch').addEventListener('input', render);
-    $('profitMll').addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      mllTyped = v >= 0 && v <= 100 ? v : null;
-      render();
-    });
+    $('profitExtra').addEventListener('input', render);
     $('btnProfitExcel').addEventListener('click', download);
     $('btnProfitDiscounts').addEventListener('click', () => {
       $('profitDiscounts').classList.toggle('hidden');
@@ -188,16 +183,14 @@ const ScreenProfit = (() => {
       if (!(v >= 0 && v <= 100)) { e.target.value = dtos[brand][client]; return; }
       dtos[brand][client] = v;
       Profit.saveTable(dtos);
-      renderMll();
       render();
     });
     Store.on('screen:changed', (screen) => {
       if (screen !== 'profit') return;
-      mllTyped = null;
+      $('profitExtra').value = '';
       $('profitSearch').value = '';
       $('profitFormat').value = '';
       $('profitDiscounts').classList.add('hidden');
-      renderMll();
       rebuild();
     });
   }

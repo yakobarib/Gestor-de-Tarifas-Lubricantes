@@ -2,6 +2,12 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [v1.3.0] — 2026-12-23
+
+### Cambiado
+- Reglas, «Todas las gamas»: aplica a cada gama solo la casilla que se cambia (ADR 0109) y avisa si las gamas no coinciden.
+- Beneficio: la casilla pasa a ser «Si hiciera un % de dto.», siempre activa, y añade columnas de comparación.
+
 ## [v1.2.0] — 2026-12-23
 
 ### Añadido

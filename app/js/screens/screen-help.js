@@ -238,8 +238,8 @@ const ScreenHelp = (() => {
       exportaciones.</p>
       <ul>
         <li><strong>Cliente</strong>: uno solo (con lo que paga por envase) o todos a la vez.</li>
-        <li><strong>Millennium</strong>: al elegir ese cliente aparece una casilla para el descuento del
-        taller que consultas; no se guarda. El general está en «Editar descuentos».</li>
+        <li><strong>Si hiciera un % de dto.</strong>: añade columnas con lo que ganarías con ese descuento,
+        en cualquier marca, al lado del cliente elegido. No se guarda; los netos siguen sin descuento.</li>
         <li><strong>1+2</strong>: paga una caja a PVP y se lleva tres; solo de tres en tres. El resto de
         cajas y los envases sueltos, con su descuento. Los netos no tienen descuento.</li>
         <li>En rojo, lo que queda bajo el margen mínimo. Se puede hacer igualmente.</li>

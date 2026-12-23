@@ -161,16 +161,48 @@ const ScreenRules = (() => {
     return out;
   }
 
-  /** Al guardar con "Todas las gamas" seleccionada, se difunde la misma config a CADA
-   *  gama real de la marca — es lo más habitual (una sola política de margen por marca),
-   *  y sobrescribe cualquier diferencia que hubiera entre gamas. Para una gama que
-   *  necesite de verdad un margen distinto, hay que seleccionarla suelta en el selector. */
+  /** Con "Todas las gamas" se aplica a cada una SOLO lo que se ha cambiado (ADR 0109): antes se
+   *  copiaba la config entera de la primera gama sobre las demás y borraba sus márgenes. */
   function saveConfig(brandId, gama, cfg) {
-    const gamas = gama === '__all__' ? ((findBrand(brandId) || {}).gamas || ['default']) : [gama];
-    for (const g of gamas) {
-      RulesStore.save(brandId, g, keepManualPrices(cfg, RulesStore.load(brandId, g)));
+    if (gama !== '__all__') {
+      RulesStore.save(brandId, gama, keepManualPrices(cfg, RulesStore.load(brandId, gama)));
+      Store.emit('rules:changed', { brandId, gama });
+      return;
+    }
+    const patch = RulesAudit.makePatch(loadConfig(brandId, gama), cfg, false);
+    for (const g of (findBrand(brandId) || {}).gamas || ['default']) {
+      const own = RulesStore.load(brandId, g);
+      let next;
+      if (!own) next = keepManualPrices(cfg, null);
+      else {
+        if (!patch.length) continue;
+        if (!own.priceLevels) own.priceLevels = [Migration.synthesizePvpLevel(own)];
+        // Un nivel que esta gama no tenga entra entero, nunca a medias.
+        for (const level of cfg.priceLevels) {
+          if (!own.priceLevels.some(l => l.id === level.id)) own.priceLevels.push(Object.assign(JSON.parse(JSON.stringify(level)), { manualOverride: {} }));
+        }
+        next = RulesAudit.applyPatch(own, patch);
+      }
+      RulesStore.save(brandId, g, next);
       Store.emit('rules:changed', { brandId, gama: g });
     }
+  }
+
+  /** Con "Todas las gamas" se ven los valores de la primera: avisa si no son iguales en todas. */
+  function renderGamaNotice() {
+    const brand = findBrand(currentBrandId);
+    let differ = false;
+    if (brand && currentGama === '__all__') {
+      const shown = (brand.gamas || []).map(g => {
+        const cfg = RulesStore.load(brand.id, g);
+        const l = cfg && (cfg.priceLevels || []).find(x => x.id === currentLevelId);
+        const sorted = (o) => Object.entries(o || {}).filter(([, v]) => v != null && v !== '').sort();
+        return l ? JSON.stringify([l.baseCost, l.defaultMargin, l.rounding, sorted(l.byFormat), sorted(l.formatModes), sorted(l.premiumByFormat)]) : null;
+      }).filter(Boolean);
+      differ = new Set(shown).size > 1;
+    }
+    $('rulesGamaNotice').classList.toggle('hidden', !differ);
+    if (differ) $('rulesGamaNotice').textContent = `Las gamas no tienen los mismos márgenes: aquí se ven los de ${gamaLabelFor(brand, brand.gamas[0])}. Lo que cambies se aplica a todas, solo en esa casilla.`;
   }
 
   function renderBrandSelect() {
@@ -285,6 +317,7 @@ const ScreenRules = (() => {
     if (legend) legend.innerHTML = '';
     $('levelsContainer').innerHTML = '';
     $('rulesManualNotice').classList.add('hidden');
+    $('rulesGamaNotice').classList.add('hidden');
   }
 
   /** PVP manuales del nivel PVP en las gamas elegidas: [{ gama, ref }]. */
@@ -394,6 +427,7 @@ const ScreenRules = (() => {
     const el = $('levelsContainer');
     el.innerHTML = levelCardHtml(cfg.priceLevels[index], index, avail, formats);
     renderManualNotice();
+    renderGamaNotice();
   }
 
   function formatToggleCell(lvl, formatKey, mode) {
